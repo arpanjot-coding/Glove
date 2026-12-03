@@ -10,18 +10,27 @@
   <link rel="alternate" hreflang="x-default" href="https://arpanjot-coding.github.io/Glove/">
   <link rel="alternate" hreflang="en" href="https://arpanjot-coding.github.io/Glove/">
   <link rel="alternate" hreflang="ar" href="https://arpanjot-coding.github.io/Glove/ar/">
+  <link rel="alternate" hreflang="bn" href="https://arpanjot-coding.github.io/Glove/bn/">
   <link rel="alternate" hreflang="de" href="https://arpanjot-coding.github.io/Glove/de/">
   <link rel="alternate" hreflang="es" href="https://arpanjot-coding.github.io/Glove/es/">
   <link rel="alternate" hreflang="fr" href="https://arpanjot-coding.github.io/Glove/fr/">
   <link rel="alternate" hreflang="hi" href="https://arpanjot-coding.github.io/Glove/hi/">
+  <link rel="alternate" hreflang="id" href="https://arpanjot-coding.github.io/Glove/id/">
   <link rel="alternate" hreflang="it" href="https://arpanjot-coding.github.io/Glove/it/">
   <link rel="alternate" hreflang="ja" href="https://arpanjot-coding.github.io/Glove/ja/">
+  <link rel="alternate" hreflang="ko" href="https://arpanjot-coding.github.io/Glove/ko/">
+  <link rel="alternate" hreflang="nl" href="https://arpanjot-coding.github.io/Glove/nl/">
+  <link rel="alternate" hreflang="pl" href="https://arpanjot-coding.github.io/Glove/pl/">
+  <link rel="alternate" hreflang="pt-BR" href="https://arpanjot-coding.github.io/Glove/pt-br/">
   <link rel="alternate" hreflang="ru" href="https://arpanjot-coding.github.io/Glove/ru/">
+  <link rel="alternate" hreflang="sv" href="https://arpanjot-coding.github.io/Glove/sv/">
   <link rel="alternate" hreflang="th" href="https://arpanjot-coding.github.io/Glove/th/">
+  <link rel="alternate" hreflang="tr" href="https://arpanjot-coding.github.io/Glove/tr/">
+  <link rel="alternate" hreflang="uk" href="https://arpanjot-coding.github.io/Glove/uk/">
   <link rel="alternate" hreflang="vi" href="https://arpanjot-coding.github.io/Glove/vi/">
   <link rel="alternate" hreflang="zh-Hans" href="https://arpanjot-coding.github.io/Glove/zh/">
   <link rel="icon" type="image/svg+xml" href="../assets/glove.svg">
-  <link rel="stylesheet" href="../assets/site.css?v=19245460c2a8">
+  <link rel="stylesheet" href="../assets/site.css?v=114c99101ec5">
   <meta name="theme-color" content="#f8faff">
   <meta property="og:site_name" content="Glove">
   <meta property="og:type" content="website">
@@ -62,14 +71,23 @@
         <nav class="language-options" aria-label="サイトの言語">
           <a href="../" hreflang="en" lang="en" dir="auto">English</a>
           <a href="../ar/" hreflang="ar" lang="ar" dir="auto">العربية</a>
+          <a href="../bn/" hreflang="bn" lang="bn" dir="auto">বাংলা</a>
           <a href="../de/" hreflang="de" lang="de" dir="auto">Deutsch</a>
           <a href="../es/" hreflang="es" lang="es" dir="auto">Español</a>
           <a href="../fr/" hreflang="fr" lang="fr" dir="auto">Français</a>
           <a href="../hi/" hreflang="hi" lang="hi" dir="auto">हिंदी</a>
+          <a href="../id/" hreflang="id" lang="id" dir="auto">Bahasa Indonesia</a>
           <a href="../it/" hreflang="it" lang="it" dir="auto">Italiano</a>
           <a href="../ja/" hreflang="ja" lang="ja" dir="auto" aria-current="page">日本語</a>
+          <a href="../ko/" hreflang="ko" lang="ko" dir="auto">한국어</a>
+          <a href="../nl/" hreflang="nl" lang="nl" dir="auto">Nederlands</a>
+          <a href="../pl/" hreflang="pl" lang="pl" dir="auto">Polski</a>
+          <a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" dir="auto">Português (Brasil)</a>
           <a href="../ru/" hreflang="ru" lang="ru" dir="auto">Русский</a>
+          <a href="../sv/" hreflang="sv" lang="sv" dir="auto">Svenska</a>
           <a href="../th/" hreflang="th" lang="th" dir="auto">ไทย</a>
+          <a href="../tr/" hreflang="tr" lang="tr" dir="auto">Türkçe</a>
+          <a href="../uk/" hreflang="uk" lang="uk" dir="auto">Українська</a>
           <a href="../vi/" hreflang="vi" lang="vi" dir="auto">Tiếng Việt</a>
           <a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" dir="auto">简体中文</a>
         </nav>
@@ -94,7 +112,9 @@
           <p class="hero-note">Windows x64 向けの無料オープンソースプレビュー · MIT</p>
         </div>
         <figure class="hero-window" aria-label="Windows 版 Glove の画面">
-          <img class="hero-window-image" src="../assets/glove-app.webp" width="1281" height="881" alt="ファイル転送と Android 通知の項目がある Windows 版 Glove の画面。" fetchpriority="high">
+          <img class="hero-window-image" src="../assets/glove-app.webp"
+               srcset="../assets/glove-app-400.webp 400w, ../assets/glove-app-720.webp 720w, ../assets/glove-app.webp 1281w"
+               sizes="(max-width: 800px) 92vw, (max-width: 1200px) 54vw, 650px" width="1281" height="881" alt="ファイル転送と Android 通知の項目がある Windows 版 Glove の画面。" fetchpriority="high">
         </figure>
       </div>
     </section>
@@ -105,12 +125,23 @@
         <article class="feature"><h3>Android の通知とクイック返信</h3><p>Android 11 以降で Glove Companion を開き、QR コードでペアリングします。共有するアプリを選ぶと、返信に対応した通知に PC から返信できます。開発者向けオプションを有効にする必要はありません。</p></article>
         <article class="feature"><h3>Android 開発ツール</h3><p>開発者用ワークスペースでは、ワイヤレスデバッグと別途インストールした公式 scrcpy を使って Android の画面を表示・操作できます。ローカル MCP では、許可した Android 端末でアプリをテストできます。</p></article>
       </div>
+      <div class="localized-prose developer-notes">
+        <h3>Android · USB · MCP</h3>
+        <p>USB でテストするにはデータ通信対応のケーブルを使い、USB デバッグを有効にします。ロックを解除した端末でこの PC の鍵を承認し、adb devices -l で状態が device になったことを確認します。Wi-Fi 接続ではワイヤレス デバッグのペア設定を別途行います。</p>
+        <p>Windows 版に MCP ランタイムが含まれています。Developer → MCP testing で端末を選び、設定をローカルのクライアントにコピーします。まず android_list_devices と android_screenshot で接続を確認します。アプリのテストでは、Glove で許可する APK と起動するアプリ ID を指定し、android_install_apk と android_launch_app を実行します。タップ、スワイプ、戻る操作には別途入力の許可が必要です。クライアントがスクリーンショットをモデル提供元へ送信する場合があります。 <a href="../developers/" hreflang="en">セットアップガイド（英語） (English)</a></p>
+      </div>
     </section>
     <section class="section section-tinted" id="getting-started" aria-labelledby="setup-title">
       <div class="shell localized-setup-grid">
         <div class="localized-prose">
-          <h2 id="setup-title">Windows でのセットアップ</h2>
-          <p class="lead">ソースコードは GitHub で公開しています。プレビューを実行するには、Windows x64 と Git、Node.js 24 以降が必要です。</p>
+          <h2 id="setup-title">Windows に Glove をインストールする</h2>
+          <p class="lead">GitHub のリリースページで「Assets」を開き、Glove-Setup-0.2.0-x64.exe を探します。ファイルが公開されていれば、ダウンロードして実行します。このプレビュー版にはデジタル署名がありません。 ポータブル版では Glove-Portable-0.2.0-x64.zip をすべて展開してから、そのフォルダー内の Glove.exe を実行します。</p>
+          <div class="actions">
+            <a class="button" href="https://github.com/arpanjot-coding/Glove/releases" hreflang="en">Windows 版のリリースを確認</a>
+            <a class="button secondary" href="../downloads/Glove-Companion-0.2.0.apk" download>Android APK をダウンロード</a>
+          </div>
+          <h3>ソースコードから Glove を起動する</h3>
+          <p>GitHub で公開しているソースコードからビルドする場合は、64 ビット版 Windows に Git と Node.js 24 以降をインストールしてください。</p>
           <ol class="localized-steps">
           <li>GitHub から Glove のリポジトリをクローンし、そのフォルダーを PowerShell で開きます。</li>
           <li>npm ci で依存パッケージを入れ、node node_modules/electron/install.js で Electron をインストールします。</li>
@@ -147,6 +178,7 @@ npm start</code></pre>
         <p>Glove は MIT ライセンスの Windows 向けオープンソースアプリです。</p>
       </div>
       <nav class="foot-links">
+        <a href="https://github.com/arpanjot-coding/Glove/blob/main/docs/readme/README.ja.md" hreflang="ja">README · 日本語</a>
         <a href="https://github.com/arpanjot-coding/Glove/blob/main/LICENSE" hreflang="en">MIT</a>
       </nav>
     </div>

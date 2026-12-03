@@ -1,4 +1,12 @@
 {
+  "apkAction": "Scarica l’APK per Android",
+  "usbBody": "Per i test via USB, collega un cavo dati, abilita il debug USB e accetta la chiave del PC sul telefono sbloccato. Verifica che adb devices -l mostri lo stato device. Per il Wi-Fi l’associazione avviene separatamente dal menu di debug wireless.",
+  "mcpBody": "L’edizione Windows include il runtime MCP. In Developer → MCP testing scegli il dispositivo e copia la configurazione nel client locale. Inizia con android_list_devices e android_screenshot. Per provare un’app, seleziona in Glove l’APK autorizzato e l’ID dell’app da aprire, quindi richiama android_install_apk e android_launch_app. Per tocchi, scorrimenti e Indietro abilita separatamente l’input. Il client può inviare le schermate al proprio fornitore del modello.",
+  "contributeTitle": "Contributi e test",
+  "contributeBody": "Dopo aver installato le dipendenze, esegui npm test e npm run build. Quando segnali un problema indica le versioni dei sistemi e i passaggi per riprodurlo, omettendo schermate private e codici di associazione. Glove usa la licenza MIT e i componenti esterni mantengono le proprie licenze.",
+  "installerTitle": "Installa Glove su Windows",
+  "installerBody": "Cerca Glove-Setup-0.2.0-x64.exe nella sezione «Assets» delle versioni pubblicate su GitHub. Quando è disponibile, scarica il file ed eseguilo. Questa versione di anteprima è priva di firma digitale. Per la versione portatile, estrai tutto il contenuto di Glove-Portable-0.2.0-x64.zip e avvia Glove.exe dalla cartella estratta.",
+  "releasesAction": "Consulta le versioni per Windows",
   "language": "Italiano",
   "languageMenu": "Scegli la lingua",
   "title": "Glove per Windows – File e notifiche Android",

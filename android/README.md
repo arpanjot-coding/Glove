@@ -4,9 +4,13 @@ Glove Companion connects Android notifications to Glove on Windows over your pri
 
 ## Try the preview
 
+Glove Companion follows the phone’s language. Android 13 and newer also offer a per-app language in **Settings → Apps → Glove Companion → Language** on supported devices. The companion includes English and 20 additional languages, with right-to-left layout for Arabic.
+
+[Glove Companion 0.2.0 APK](../docs/downloads/Glove-Companion-0.2.0.apk) · [APK checksum and Galaxy A26 results](../docs/VERIFICATION-0.2.0.md)
+
 1. Put the Windows PC and Android phone on the same private Wi-Fi network.
-2. In Glove on Windows, open **Personal → Notifications** and choose **Share Android installer**. Scan the file sharing code with your phone’s regular camera, download **Glove-Companion.apk**, and open it to install. Use the preview installer supplied with your Windows build. Android may ask whether your browser can install this APK.
-3. In Glove, choose **Continue to pairing → Pair Android**. Open **Glove Companion** on your phone and tap **Scan Windows QR**. Grant camera access when Android asks, scan the Windows code, and tap **Pair with this PC**.
+2. Open the downloaded APK on your Android phone to install it. To get the APK from Glove on Windows, open **Personal → Notifications → Share Android installer** and scan the file sharing QR with your phone’s camera. Android may ask whether your browser can install apps.
+3. In Glove on Windows, choose **Pair Android**. If you used **Share Android installer**, select **Continue to pairing** first. Open **Glove Companion** on your phone and tap **Scan Windows QR**. Grant camera access when Android asks, scan the Windows code, and tap **Pair with this PC**.
 4. Compare the six-digit code on your phone and PC. Approve in Glove on Windows if they match.
 5. On your phone tap **Allow notification access**, enable **Glove Companion** in Android Settings, then return to the companion. Tap **Choose apps**, pick a test messaging app, and tap **Save**.
 6. Leave the phone unlocked and have someone send a test message to the selected app. If its Android notification includes a text reply action, Glove displays a reply box. **Submitted** means Glove handed the text to the phone app.

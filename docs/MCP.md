@@ -1,23 +1,24 @@
 # Android developer testing with Glove MCP
 
-Glove lets a local MCP client inspect a connected Android screen and, with UI input enabled, tap, swipe, and go back. It uses the same local ADB connection as the Windows app. Pair your phone through Glove before using MCP over Wi-Fi. An Android emulator connected to that same ADB server also works as a test target.
+Glove lets a local MCP client inspect a connected Android screen. The device owner can also allow navigation, installation of one APK, and launch of one Android app. The server uses the same local ADB connection as Glove. A USB debugging connection approved on the phone, a paired wireless device, and a local emulator are supported.
 
-Use Node.js 24 or newer. From a source checkout, the entry point is `src/mcp/main.mjs`. In the portable Windows package, use `resources/mcp/main.mjs`.
+The Windows installer and portable app include the runtime for the local MCP server. Their copied configuration uses the full path to `Glove.exe`, the packaged `resources/mcp/main.mjs` entry point, and the server-specific environment setting `ELECTRON_RUN_AS_NODE=1`. Keep that setting in the copied server entry so the regular desktop shortcut continues to open the app. A source checkout uses Node.js 24 or newer and `src/mcp/main.mjs`.
 
 ## Copy configuration from Glove
 
 1. In Glove, open **Developer → MCP testing** and select **Refresh devices**.
 2. Choose the connected Android device and either **Codex · TOML** or **Claude Code · JSON**.
-3. Select **Copy MCP configuration**. Merge the copied server entry into `~/.codex/config.toml` for Codex or your project's `.mcp.json` for Claude Code. Start a new client session.
+3. Leave the optional controls empty for screenshots only. Enable input for taps, swipes and Back. Enable installation to choose one APK when copying. Enter an application ID such as `com.glove.companion` to allow app launch.
+4. Select **Copy MCP configuration**. Merge the copied server entry into `~/.codex/config.toml` for Codex or your project's `.mcp.json` for Claude Code. Start a new client session.
 
-The copied configuration binds read-only screenshot access to the selected device. For a requested interactive test, append `"--allow-input"` to that client's argument array and restart its MCP session.
+Each capability is independent. To change a capability or use a rebuilt APK, copy the configuration again and restart the client's MCP server. Keep the configuration local because it identifies your ADB executable, device and selected build.
 
 The mobile QA skill describes how to inspect the device, navigate with bounded gestures, and report the observed result. Find it at `resources/glove-mobile-qa/SKILL.md` in the portable build. [Glove mobile QA skill in the repository](../skills/glove-mobile-qa/SKILL.md).
 
 ## Choose a device
 
 1. In Glove, choose the folder containing the official `adb.exe` and `scrcpy.exe` tools.
-2. Pair your Android 11+ phone through **Wireless debugging → Pair device with QR code** and wait until Glove lists it as connected.
+2. Connect and authorize the phone over USB, or pair an Android 11+ phone through **Wireless debugging → Pair device with QR code**. Refresh the device list in Glove.
 3. Set `--adb` to the absolute path of that `adb.exe`. You can omit `--device` for discovery and call `android_list_devices` to see the authorized devices. You can also find the serial with `adb devices -l` using the same executable.
 4. Add `--device` with the exact serial shown by ADB, then restart the MCP client session. A Wi-Fi serial can be an IP and port or an ADB mDNS name.
 5. For navigation, add `--allow-input` to the client configuration and restart its MCP session.
@@ -26,7 +27,7 @@ The server handles one device operation at a time. Capture a fresh screenshot be
 
 ## Codex
 
-Run the command in PowerShell with your own paths and device serial.
+For the packaged app, copy the TOML configuration from Glove. To register a source checkout instead, run this command in PowerShell with your own paths and device serial.
 
 ```powershell
 codex mcp add glove -- node 'C:\Glove\src\mcp\main.mjs' --adb 'C:\Android\platform-tools\adb.exe' --device '192.168.1.25:37123'
@@ -37,6 +38,8 @@ The `codex mcp add` syntax was checked against the installed CLI help. Reopen yo
 
 ## Claude Code
 
+For the packaged app, copy Glove’s JSON configuration. For a source checkout, run the following commands.
+
 ```powershell
 claude mcp add --transport stdio glove -- node 'C:\Glove\src\mcp\main.mjs' --adb 'C:\Android\platform-tools\adb.exe' --device '192.168.1.25:37123'
 claude mcp get glove
@@ -46,7 +49,7 @@ Claude Code also shows server status through `/mcp`. See the [Claude Code MCP gu
 
 ## VS Code and other clients
 
-For VS Code, add this server to your workspace `.vscode/mcp.json` and start it from the MCP server controls.
+For VS Code, copy the packaged JSON profile's `glove` object under `servers` in your workspace `.vscode/mcp.json`, preserving its `command`, `args` and `env`. Set `type` to `stdio` and start the server from the MCP server controls. The following example uses a source checkout.
 
 ```json
 {
@@ -64,7 +67,7 @@ For VS Code, add this server to your workspace `.vscode/mcp.json` and start it f
 }
 ```
 
-Other local clients can use the same `node` command and argument array in their stdio server configuration. Use the full path to `node.exe` if the client cannot find it. See the [VS Code MCP setup guide](https://code.visualstudio.com/docs/agent-customization/mcp-servers).
+Other local clients can use the same command, argument array and server environment in their stdio configuration. For source checkouts, supply the full path to `node.exe` if the client cannot find it. [VS Code MCP setup guide](https://code.visualstudio.com/docs/agent-customization/mcp-servers)
 
 ## Tools
 
@@ -73,6 +76,16 @@ Other local clients can use the same `node` command and argument array in their 
 - `android_tap {x, y}` taps a pixel in the latest screenshot. Available with `--allow-input`.
 - `android_swipe {x1, y1, x2, y2, durationMs?}` swipes between two screenshot pixels. Duration is 100 to 1,500 ms, with a default of 300 ms. Available with `--allow-input`.
 - `android_back {}` presses Android Back. Available with `--allow-input`.
+- `android_install_apk {}` installs or updates the selected APK for the current Android user. Configure `--install-apk` with an absolute path and `--apk-sha256` with its SHA-256 digest. Glove verifies a private copy of the file before passing it to Android. The maximum file size is 512 MiB. Android enforces package signatures, version rules and device policy. Split APK sets and app bundles require a separately built standalone APK.
+- `android_launch_app {}` opens the main launcher for the application ID in `--launch-package` on the selected device. This also works with a previously installed app. Check the next screenshot to confirm the expected screen.
+
+When configuring a client manually, supply each option and value as separate arguments. Calculate the digest in PowerShell using `Get-FileHash -Algorithm SHA256 -LiteralPath 'C:\Builds\my-app.apk'`. Example additions to the argument array:
+
+```json
+["--allow-input", "--install-apk", "C:/Builds/my-app.apk", "--apk-sha256", "<64 hexadecimal characters>", "--launch-package", "com.example.myapp"]
+```
+
+For a complete device test, call `android_list_devices`, `android_install_apk`, `android_launch_app`, and `android_screenshot` in that order. Inspect the original PNG, tap a visible control, capture and inspect the result, then exercise Back or a recovery case. Record the build digest, device model, transport and observed outcome. If Android asks for a sensitive permission, the device owner handles that prompt.
 
 Tap and swipe require a screenshot captured within the previous 30 seconds. Capture again after each gesture to check the new state before sending another.
 

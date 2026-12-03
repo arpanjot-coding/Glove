@@ -50,14 +50,14 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
             return WindowInsets.CONSUMED;
         });
         TextView title = new TextView(this);
-        title.setText("Scan Windows QR");
+        title.setText(getString(R.string.scan_qr));
         title.setTextSize(26);
         title.setTextColor(Color.rgb(20, 33, 59));
         title.setTypeface(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD);
         layout.addView(title);
 
         hint = new TextView(this);
-        hint.setText("Point this camera at the pairing code on your Windows PC.");
+        hint.setText(getString(R.string.point_camera));
         hint.setTextSize(16);
         hint.setPadding(0, dp(8), 0, dp(16));
         hint.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -68,7 +68,7 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
         layout.addView(preview, new LinearLayout.LayoutParams(-1, 0, 1));
 
         Button cancel = new Button(this);
-        cancel.setText("Cancel");
+        cancel.setText(getString(R.string.cancel));
         cancel.setAllCaps(false);
         cancel.setMinHeight(dp(48));
         cancel.setOnClickListener(view -> finish());
@@ -152,7 +152,7 @@ public final class ScanActivity extends Activity implements SurfaceHolder.Callba
     private void cameraUnavailable() {
         openingFailed = true;
         closeCamera();
-        hint.setText("Could not open the camera. Go back to enter the pairing details.");
+        hint.setText(getString(R.string.camera_failure));
     }
 
     private void nextFrame(int attempt, int width, int height) {

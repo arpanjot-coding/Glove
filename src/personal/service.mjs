@@ -91,6 +91,7 @@ export class PersonalService {
   #locked = false;
   #reply = null;
   #timer = null;
+  #timerDeadline = Infinity;
   #error = null;
   #syncing = false;
 
@@ -117,6 +118,7 @@ export class PersonalService {
   }
 
   #emit() {
+    this.#scheduleExpiry();
     const snapshot = JSON.stringify(this.snapshot());
     if (snapshot === this.#lastSnapshot) return;
     this.#lastSnapshot = snapshot;
@@ -180,8 +182,6 @@ export class PersonalService {
     });
     this.fingerprint = digest(new X509Certificate(cert).raw);
     this.#server = server;
-    this.#timer = setInterval(() => this.#expire(), 500);
-    this.#timer.unref();
   }
 
   startPairing() {
@@ -222,7 +222,10 @@ export class PersonalService {
       this.#expire();
       if (this.#stopping || !this.#request || this.#request.id !== requestId) throw new Error('This pairing request has expired. Scan the current code in Glove Companion.');
       this.#approving = true;
-      try { return await this.#approve(this.#request); } finally { this.#approving = false; }
+      try { return await this.#approve(this.#request); } finally {
+        this.#approving = false;
+        this.#scheduleExpiry();
+      }
     });
   }
 
@@ -321,6 +324,28 @@ export class PersonalService {
     this.#pairing = this.#request = null;
   }
 
+  #scheduleExpiry() {
+    if (!this.#server || this.#stopping) return;
+    const next = Math.min(
+      (!this.#approving && this.#pairing) ? this.#pairing.expiresAt : Infinity,
+      this.#denial?.expiresAt ?? Infinity,
+      this.#lastSeen ? this.#lastSeen + ONLINE_MS : Infinity,
+      this.#reply?.status === 'pending' ? this.#reply.expiresAt : Infinity,
+    );
+    if (next === this.#timerDeadline) return;
+    clearTimeout(this.#timer);
+    this.#timerDeadline = next;
+    this.#timer = null;
+    if (next === Infinity) return;
+    this.#timer = setTimeout(() => {
+      this.#timer = null;
+      this.#timerDeadline = Infinity;
+      this.#expire();
+      this.#scheduleExpiry();
+    }, Math.max(0, next - Date.now()));
+    this.#timer.unref();
+  }
+
   #expire() {
     const now = Date.now();
     let changed = false;
@@ -393,6 +418,7 @@ export class PersonalService {
         try {
           const payload = await readJson(request);
           if (this.#stopping || !matches(this.#device?.ticketHash, secret)) throw httpError(401, 'Pair your phone again.');
+          this.#expire();
           return this.#sync(response, payload);
         } finally { this.#syncing = false; }
       }
@@ -429,7 +455,9 @@ export class PersonalService {
     const server = this.#server;
     if (!server) return;
     this.#server = null;
-    clearInterval(this.#timer);
+    clearTimeout(this.#timer);
+    this.#timer = null;
+    this.#timerDeadline = Infinity;
     await new Promise(resolve => {
       server.close(resolve);
       for (const socket of this.#sockets) socket.destroy();

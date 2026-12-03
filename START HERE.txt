@@ -31,7 +31,7 @@ DEVELOPER
 Use Developer > Android screen for scrcpy and Wireless debugging. The Android
 11+ setup guide covers Developer options, the Wireless debugging QR scanner,
 and manual pairing. Use Developer > MCP for optional local Android testing.
-The MCP client needs Node.js 24+. See MCP.md for setup.
+The packaged app includes the MCP server runtime. See MCP.md for setup.
 
 IPHONE
 Use File sharing from the iPhone browser. The separate screen-viewing preview

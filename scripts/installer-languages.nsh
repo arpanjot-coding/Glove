@@ -1,0 +1,28 @@
+; SPDX-License-Identifier: MIT
+!macro GloveMessages language busy architecture closeSetup closeRemoval
+  LangString GloveSetupBusy ${language} "${busy}"
+  LangString GloveRequires64 ${language} "${architecture}"
+  LangString GloveCloseForSetup ${language} "${closeSetup}"
+  LangString GloveCloseForRemoval ${language} "${closeRemoval}"
+!macroend
+
+!insertmacro GloveMessages ${LANG_ENGLISH} "Another Glove Setup is already running." "Glove requires 64-bit Windows." "Close Glove, then run Setup again." "Close Glove before uninstalling."
+!insertmacro GloveMessages ${LANG_ARABIC} "هناك عملية تثبيت أخرى لـ Glove قيد التشغيل." "يتطلب Glove نظام Windows بإصدار 64 بت." "أغلق Glove ثم شغّل برنامج التثبيت مجددًا." "أغلق Glove قبل إلغاء التثبيت."
+!insertmacro GloveMessages ${LANG_GERMAN} "Ein weiteres Glove-Installationsprogramm wird bereits ausgeführt." "Glove benötigt eine 64-Bit-Version von Windows." "Schließen Sie Glove und starten Sie das Installationsprogramm erneut." "Schließen Sie Glove vor der Deinstallation."
+!insertmacro GloveMessages ${LANG_SPANISH} "Ya hay otro instalador de Glove en ejecución." "Glove requiere Windows de 64 bits." "Cierre Glove y vuelva a ejecutar el instalador." "Cierre Glove antes de desinstalarlo."
+!insertmacro GloveMessages ${LANG_FRENCH} "Un autre programme d’installation de Glove est déjà en cours d’exécution." "Glove nécessite une version 64 bits de Windows." "Fermez Glove, puis relancez le programme d’installation." "Fermez Glove avant de le désinstaller."
+!insertmacro GloveMessages ${LANG_HINDI} "Glove का एक और इंस्टॉलर पहले से चल रहा है।" "Glove के लिए 64-बिट Windows चाहिए।" "Glove बंद करें और इंस्टॉलर फिर से चलाएँ।" "अनइंस्टॉल करने से पहले Glove बंद करें।"
+!insertmacro GloveMessages ${LANG_INDONESIAN} "Penginstal Glove lain sedang berjalan." "Glove memerlukan Windows 64-bit." "Tutup Glove, lalu jalankan kembali penginstal." "Tutup Glove sebelum menghapus instalasinya."
+!insertmacro GloveMessages ${LANG_ITALIAN} "È già in esecuzione un altro programma di installazione di Glove." "Glove richiede Windows a 64 bit." "Chiudi Glove e avvia di nuovo il programma di installazione." "Chiudi Glove prima di disinstallarlo."
+!insertmacro GloveMessages ${LANG_JAPANESE} "別の Glove セットアップが既に実行されています。" "Glove を使用するには 64 ビット版の Windows が必要です。" "Glove を閉じて、セットアップをもう一度実行してください。" "アンインストールする前に Glove を閉じてください。"
+!insertmacro GloveMessages ${LANG_KOREAN} "다른 Glove 설치 프로그램이 이미 실행 중입니다." "Glove를 사용하려면 64비트 Windows가 필요합니다." "Glove를 닫고 설치 프로그램을 다시 실행하세요." "제거하기 전에 Glove를 닫으세요."
+!insertmacro GloveMessages ${LANG_DUTCH} "Er wordt al een ander installatieprogramma van Glove uitgevoerd." "Voor Glove is een 64-bits versie van Windows vereist." "Sluit Glove en start het installatieprogramma opnieuw." "Sluit Glove voordat u het programma verwijdert."
+!insertmacro GloveMessages ${LANG_POLISH} "Inny instalator Glove jest już uruchomiony." "Glove wymaga 64-bitowego systemu Windows." "Zamknij Glove i uruchom instalator ponownie." "Przed odinstalowaniem zamknij Glove."
+!insertmacro GloveMessages ${LANG_PORTUGUESEBR} "Outro instalador do Glove já está em execução." "O Glove exige o Windows de 64 bits." "Feche o Glove e execute o instalador novamente." "Feche o Glove antes de desinstalá-lo."
+!insertmacro GloveMessages ${LANG_RUSSIAN} "Другой установщик Glove уже запущен." "Для Glove требуется 64-разрядная версия Windows." "Закройте Glove и снова запустите установщик." "Закройте Glove перед удалением."
+!insertmacro GloveMessages ${LANG_SWEDISH} "Ett annat installationsprogram för Glove körs redan." "Glove kräver en 64-bitarsversion av Windows." "Stäng Glove och kör installationsprogrammet igen." "Stäng Glove innan du avinstallerar programmet."
+!insertmacro GloveMessages ${LANG_THAI} "โปรแกรมติดตั้ง Glove อีกตัวกำลังทำงานอยู่" "Glove ต้องใช้ Windows รุ่น 64 บิต" "ปิด Glove แล้วเรียกใช้โปรแกรมติดตั้งอีกครั้ง" "ปิด Glove ก่อนถอนการติดตั้ง"
+!insertmacro GloveMessages ${LANG_TURKISH} "Başka bir Glove yükleyicisi zaten çalışıyor." "Glove için 64 bit Windows gerekir." "Glove’u kapatın ve yükleyiciyi yeniden çalıştırın." "Kaldırmadan önce Glove’u kapatın."
+!insertmacro GloveMessages ${LANG_UKRAINIAN} "Інший інсталятор Glove уже працює." "Для Glove потрібна 64-розрядна версія Windows." "Закрийте Glove та запустіть інсталятор ще раз." "Закрийте Glove перед видаленням."
+!insertmacro GloveMessages ${LANG_VIETNAMESE} "Một trình cài đặt Glove khác đang chạy." "Glove yêu cầu Windows 64 bit." "Đóng Glove rồi chạy lại trình cài đặt." "Đóng Glove trước khi gỡ cài đặt."
+!insertmacro GloveMessages ${LANG_SIMPCHINESE} "已有另一个 Glove 安装程序正在运行。" "Glove 需要 64 位 Windows。" "请关闭 Glove，然后重新运行安装程序。" "请先关闭 Glove，再将其卸载。"

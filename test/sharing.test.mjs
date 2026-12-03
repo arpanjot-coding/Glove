@@ -2,19 +2,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
-import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, utimes } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, readdir, rm, stat, utimes } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import vm from 'node:vm';
-import { ShareService, MAX_UPLOAD_BYTES } from '../src/sharing/service.mjs';
+import { ShareService, MAX_UPLOAD_BYTES, DISK_RESERVE_BYTES } from '../src/sharing/service.mjs';
 import { phonePage } from '../src/sharing/phone-page.mjs';
 
-async function fixture(t) {
+async function fixture(t, options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'glove-sharing-test-'));
   const receiveDir = path.join(root, 'received');
   const changes = [];
-  const service = new ShareService({ receiveDir, onChange: snapshot => changes.push(snapshot) });
+  const service = new ShareService({ receiveDir, onChange: snapshot => changes.push(snapshot), ...options });
   t.after(async () => { await service.stop(); await rm(root, { recursive: true, force: true }); });
   const session = await service.start({ host: '127.0.0.1' });
   const base = `http://127.0.0.1:${session.port}/s/${session.token}/`;
@@ -62,7 +62,7 @@ test('real loopback handoff lists and downloads exactly the explicitly added byt
   assert.ok(!JSON.stringify(snapshot).includes(root), 'desktop paths are not exposed over HTTP');
   const listing = await request(`${base}api/items`);
   assert.equal(listing.status, 200);
-  assert.deepEqual(listing.json().items, snapshot.items);
+  assert.deepEqual(listing.json(), { items: snapshot.items });
   const file = await request(`${base}files/${snapshot.items[0].id}`);
   assert.equal(file.status, 200);
   assert.deepEqual(file.bytes, bytes);
@@ -150,8 +150,8 @@ test('phone batch retry skips completed uploads and ignores a stale file-list re
   picker.files = [{ name: 'first', size: 1 }, { name: 'second', size: 1 }];
   picker.events.change();
   await send.events.click();
-  assert.match(status.textContent, /1 file\(s\) arrived/);
-  assert.match(selection.textContent, /^1 selected .*second/);
+  assert.match(status.textContent, /Files received: 1/);
+  assert.match(selection.textContent, /^Files selected: 1 .*second/);
   assert.equal(send.disabled, false);
   resolveRefresh({ status: 200, ok: true, json: async () => ({ items: [] }) });
   await new Promise(resolve => setImmediate(resolve));
@@ -169,6 +169,7 @@ test('raw uploads preserve bytes, sanitize traversal, avoid collisions, and noti
   const incoming = await upload(base, '../../outside\\photo.bin', bytes);
   assert.equal(incoming.status, 201);
   const item = incoming.json().item;
+  assert.deepEqual(incoming.json().snapshot, { items: [item] });
   assert.equal(item.name, 'photo (1).bin');
   assert.equal(item.direction, 'from-phone');
   assert.equal(item.size, bytes.length);
@@ -188,6 +189,21 @@ test('raw uploads preserve bytes, sanitize traversal, avoid collisions, and noti
   assert.ok(emoji.json().item.name.length <= 160);
   assert.ok((await readdir(receiveDir)).every(name => !name.endsWith('.part')));
   assert.equal(service.snapshot().items.length, 4);
+});
+
+test('incoming display names keep ordinary RTL text and save consistently on Windows', async t => {
+  const { base, receiveDir } = await fixture(t);
+  const names = [
+    ['تقرير\u200f.txt', 'تقرير-.txt'],
+    ['CONOUT$.txt', '_CONOUT$.txt'],
+    ['a'.repeat(159) + '.end', 'a'.repeat(159)],
+  ];
+  for (const [original, expected] of names) {
+    const result = await upload(base, original, Buffer.from('test'));
+    assert.equal(result.status, 201);
+    assert.equal(result.json().item.name, expected);
+    assert.ok((await readdir(receiveDir)).includes(expected));
+  }
 });
 
 test('wrong or expired tokens, arbitrary paths and cross-origin uploads are refused', async t => {
@@ -211,6 +227,17 @@ test('wrong or expired tokens, arbitrary paths and cross-origin uploads are refu
   assert.equal((await request(restarted.urls[0])).status, 200);
 });
 
+test('a phone link opens as a top-level document from an external scanner', async t => {
+  const { base } = await fixture(t);
+  const headers = { 'Sec-Fetch-Site': 'cross-site', 'Sec-Fetch-Mode': 'navigate', 'Sec-Fetch-Dest': 'document' };
+  assert.equal((await request(base, { headers })).status, 200);
+  assert.equal((await request(base, { method: 'HEAD', headers })).status, 200);
+  assert.equal((await request(base.slice(0, -1), { headers })).status, 308);
+  assert.equal((await request(base, { headers: { ...headers, 'Sec-Fetch-Dest': 'iframe' } })).status, 403);
+  assert.equal((await request(base + 'api/items', { headers })).status, 403);
+  assert.equal((await request(base + 'api/upload', { headers, method: 'POST' })).status, 403);
+});
+
 test('oversized declarations and unsupported encodings fail before creating any files', async t => {
   const { base, receiveDir, service } = await fixture(t);
   // Deliberately send only headers: a server must reject without buffering a huge body.
@@ -222,6 +249,54 @@ test('oversized declarations and unsupported encodings fail before creating any 
   assert.equal(encoded.status, 415);
   assert.equal(service.snapshot().items.length, 0);
   assert.deepEqual(await readdir(receiveDir), []);
+});
+
+test('declared uploads reserve remaining disk space across concurrent requests', async t => {
+  let available = DISK_RESERVE_BYTES + 12;
+  const { base, receiveDir } = await fixture(t, { freeBytes: async () => available });
+  assert.equal((await upload(base, 'too-large.txt', Buffer.alloc(13))).status, 507);
+  assert.deepEqual(await readdir(receiveDir), []);
+  const pending = http.request(base + 'api/upload?name=pending', { method: 'POST',
+    headers: { 'Content-Length': '12' } });
+  pending.on('error', () => {});
+  t.after(() => pending.destroy());
+  pending.write('a');
+  await eventually(async () => {
+    const [part] = await readdir(receiveDir);
+    return part && (await stat(path.join(receiveDir, part))).size === 1;
+  }, 'first upload did not write its first byte');
+  available--;  // The other eleven available bytes are committed to the first upload.
+  assert.equal((await upload(base, 'second.txt', Buffer.from('b'))).status, 507);
+  pending.destroy();
+  await eventually(async () => (await readdir(receiveDir)).length === 0, 'cancelled upload did not clean up');
+  available = DISK_RESERVE_BYTES + 12;
+  assert.equal((await upload(base, 'retry.txt', Buffer.alloc(12))).status, 201);
+});
+
+test('a chunked upload returns a storage error and cleans only its own partial file', async t => {
+  let available = DISK_RESERVE_BYTES + 4;
+  const { base, receiveDir, service } = await fixture(t, { freeBytes: async () => available });
+  const existing = '.glove-existing.part';
+  await writeFile(path.join(receiveDir, existing), 'keep');
+  let pending;
+  const status = new Promise((resolve, reject) => {
+    pending = http.request(base + 'api/upload?name=stream.bin', { method: 'POST' }, res => {
+      res.resume();
+      res.on('end', () => resolve(res.statusCode));
+    });
+    pending.on('error', reject);
+  });
+  pending.write('1234');
+  await eventually(async () => {
+    const partial = (await readdir(receiveDir)).find(name => name !== existing);
+    return partial && (await stat(path.join(receiveDir, partial))).size === 4;
+  }, 'chunked upload did not write first four bytes');
+  available = DISK_RESERVE_BYTES;
+  pending.end('5');
+  assert.equal(await status, 507);
+  assert.deepEqual(service.snapshot().items, []);
+  assert.deepEqual(await readdir(receiveDir), [existing]);
+  assert.equal(await readFile(path.join(receiveDir, existing), 'utf8'), 'keep');
 });
 
 test('a disconnected upload is cleaned up without publishing a partial item', async t => {
@@ -307,6 +382,10 @@ test('phone document is self-contained, responsive, and protected by a nonce pol
   assert.match(html, /fetch\(endpoint/);
   assert.match(html, /HTTP connection is not encrypted/);
   assert.doesNotMatch(html, /<script[^>]+src=/i);
+  const arabic = await request(base, { headers: { 'Accept-Language': 'ar-EG, en;q=0.5' } });
+  assert.equal(arabic.headers['content-language'], 'ar');
+  assert.equal(arabic.headers.vary, 'Accept-Language');
+  assert.match(arabic.bytes.toString(), /<html lang="ar" dir="rtl">/);
   const short = await request(base.slice(0, -1));
   assert.equal(short.status, 308);
   assert.equal(short.headers.location, new URL(base).pathname);

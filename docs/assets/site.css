@@ -96,6 +96,8 @@ p { margin: 0; }
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 3px;
   width: min(19rem, calc(100vw - 32px));
+  max-height: min(68vh, 38rem);
+  overflow-y: auto;
   padding: 8px;
   background: var(--paper);
   border: 1px solid var(--line);
@@ -308,6 +310,9 @@ details p { color: var(--muted); margin-top: 8px; }
 .localized-home .feature h3 { overflow-wrap: anywhere; }
 .localized-prose { max-width: 720px; }
 .localized-prose .lead { margin-block-start: 16px; }
+.localized-prose .actions + h3 { margin-block: 26px 9px; }
+.developer-notes { margin-block-start: 2rem; }
+.developer-notes p { margin-block-start: .7rem; color: var(--muted); }
 .localized-steps { padding-inline-start: 1.5rem; }
 .localized-steps li + li { margin-block-start: 8px; }
 .setup-commands { min-width: 0; color: #eef3ff; background: #1b2947; border: 1px solid #3d547d; border-radius: 16px; padding: clamp(17px, 2.8vw, 30px); margin: 0; text-align: start; box-shadow: 0 10px 28px #1b29471c; }

@@ -1,6 +1,6 @@
 ---
 name: glove-mobile-qa
-description: Test an app on an authorized Android phone or emulator using Glove MCP screenshots, taps, swipes, and Back. Use for mobile smoke tests, regression checks, and collecting device evidence. Use the separate iPhone checklist for manual Safari or hardware verification.
+description: Install an owner-selected Android APK, launch the configured app and test it on an authorized phone or emulator using Glove MCP. Use screenshots, bounded gestures and Back to verify mobile flows and collect evidence. Use the iPhone checklist for manual Safari or hardware verification.
 license: MIT
 ---
 
@@ -9,9 +9,10 @@ license: MIT
 ## Set up the run
 
 1. Record the app build, feature under test, starting screen, and expected result. Use an emulator or test account when the flow could expose personal data.
-2. Select one authorized Android device in Glove. Pair a physical phone using **Wireless debugging**. An emulator can use its normal local ADB transport. Identify which transport you tested.
-3. In **Developer → MCP testing**, refresh devices, choose the target, and copy the MCP configuration for your client. Start with screenshot access. For a requested interactive test, enable input on that same device using `docs/MCP.md` in the repository or `MCP.md` in the Windows package.
-4. Call `android_list_devices` and confirm the expected device is online. Open the test app using the project's normal test setup. Coordinate with anyone else using the device before sending input.
+2. Select one authorized Android device in Glove. Connect it by approved USB debugging, wireless debugging or local emulator transport. Record the transport. A USB reverse tunnel can verify the app protocol, while local Wi-Fi reachability needs a separate check.
+3. In **Developer → MCP testing**, choose the device. Enable input for navigation, choose the known test APK for installation, or enter the application ID for launch as the test requires. Copy the configuration and restart the client's Glove MCP server. The optional controls start off.
+4. Discover tools and call `android_list_devices`. Confirm the expected device, then coordinate with its owner before interacting. When installation is requested and available, call `android_install_apk {}` and record the returned digest. If the APK changed, have the owner select the intended build again.
+5. Call `android_launch_app {}` for the configured app. With screenshot-only access, have the owner launch the test app. Inspect the initial screenshot to confirm the app and starting state before acting.
 
 ## Run a mobile flow
 
@@ -34,4 +35,4 @@ Record iPhone evidence separately. A Windows browser preview can verify page lay
 
 For each case record the build, device model and OS, transport, steps, expected result, observed result, and evidence path. Mark the case **pass**, **fail**, or **blocked**. Inspect the screenshot or output file before marking it passed. Save only the evidence needed to reproduce the result.
 
-Example case: On the Android test device, open the test app, capture its first screen, scroll to the last item, and press Back. Verify the app returns to the previous screen and that the result matches its documented navigation behavior.
+For a Glove Companion smoke test, install the approved companion, open it, and verify that **Connect to Windows** appears. Tap **Enter pairing details**, verify the dialog, then use Back to return to onboarding. On a larger campaign, also cover rotation, a cancelled action, permission denial, and the named feature's saved output. Record an app launch separately from a completed workflow.

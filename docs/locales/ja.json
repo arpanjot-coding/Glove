@@ -1,4 +1,12 @@
 {
+  "apkAction": "Android APK をダウンロード",
+  "usbBody": "USB でテストするにはデータ通信対応のケーブルを使い、USB デバッグを有効にします。ロックを解除した端末でこの PC の鍵を承認し、adb devices -l で状態が device になったことを確認します。Wi-Fi 接続ではワイヤレス デバッグのペア設定を別途行います。",
+  "mcpBody": "Windows 版に MCP ランタイムが含まれています。Developer → MCP testing で端末を選び、設定をローカルのクライアントにコピーします。まず android_list_devices と android_screenshot で接続を確認します。アプリのテストでは、Glove で許可する APK と起動するアプリ ID を指定し、android_install_apk と android_launch_app を実行します。タップ、スワイプ、戻る操作には別途入力の許可が必要です。クライアントがスクリーンショットをモデル提供元へ送信する場合があります。",
+  "contributeTitle": "開発への参加とテスト",
+  "contributeBody": "依存関係のインストール後に npm test と npm run build を実行してください。不具合を報告する際は OS のバージョンと再現手順を示し、個人情報を含む画面やペア設定コードは除いてください。Glove は MIT ライセンスで、外部の構成要素にはそれぞれのライセンスが適用されます。",
+  "installerTitle": "Windows に Glove をインストールする",
+  "installerBody": "GitHub のリリースページで「Assets」を開き、Glove-Setup-0.2.0-x64.exe を探します。ファイルが公開されていれば、ダウンロードして実行します。このプレビュー版にはデジタル署名がありません。 ポータブル版では Glove-Portable-0.2.0-x64.zip をすべて展開してから、そのフォルダー内の Glove.exe を実行します。",
+  "releasesAction": "Windows 版のリリースを確認",
   "language": "日本語",
   "languageMenu": "サイトの言語",
   "title": "Windows 用 Glove | ファイル転送・Android 通知・画面ミラーリング",
@@ -15,8 +23,8 @@
   "notificationsBody": "Android 11 以降で Glove Companion を開き、QR コードでペアリングします。共有するアプリを選ぶと、返信に対応した通知に PC から返信できます。開発者向けオプションを有効にする必要はありません。",
   "developerTitle": "Android 開発ツール",
   "developerBody": "開発者用ワークスペースでは、ワイヤレスデバッグと別途インストールした公式 scrcpy を使って Android の画面を表示・操作できます。ローカル MCP では、許可した Android 端末でアプリをテストできます。",
-  "setupTitle": "Windows でのセットアップ",
-  "setupBody": "ソースコードは GitHub で公開しています。プレビューを実行するには、Windows x64 と Git、Node.js 24 以降が必要です。",
+  "setupTitle": "ソースコードから Glove を起動する",
+  "setupBody": "GitHub で公開しているソースコードからビルドする場合は、64 ビット版 Windows に Git と Node.js 24 以降をインストールしてください。",
   "setupSteps": [
     "GitHub から Glove のリポジトリをクローンし、そのフォルダーを PowerShell で開きます。",
     "npm ci で依存パッケージを入れ、node node_modules/electron/install.js で Electron をインストールします。",

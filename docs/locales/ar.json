@@ -1,4 +1,12 @@
 {
+  "apkAction": "تنزيل ملف APK لنظام Android",
+  "usbBody": "للاختبار عبر USB، استخدم كابل بيانات وفعّل تصحيح USB ووافق على مفتاح هذا الكمبيوتر على الهاتف بعد فتح قفله. تأكد من ظهور الحالة device عند تشغيل adb devices -l. أما الاقتران اللاسلكي فيتم من إعدادات تصحيح الأخطاء اللاسلكي.",
+  "mcpBody": "يتضمن إصدار Windows محرك MCP. في Developer ← MCP testing اختر الجهاز وانسخ الإعدادات إلى العميل المحلي. ابدأ بـ android_list_devices وandroid_screenshot. لتثبيت تطبيق اختباري اختر ملف APK في Glove وحدد معرّف التطبيق لتشغيله، ثم استخدم android_install_apk وandroid_launch_app. اسمح بالإدخال للتحكم بالنقر والسحب والرجوع. قد يرسل عميلك لقطات الشاشة إلى مزوّد النموذج.",
+  "contributeTitle": "المساهمة والاختبارات",
+  "contributeBody": "بعد تثبيت الاعتماديات شغّل npm test ثم npm run build. عند الإبلاغ عن خلل، اذكر إصدار النظام وخطوات تكراره واحذف الصور والرموز الخاصة. يخضع كود Glove لترخيص MIT وللمكونات الخارجية تراخيصها الخاصة.",
+  "installerTitle": "تثبيت Glove على Windows",
+  "installerBody": "ابحث عن الملف Glove-Setup-0.2.0-x64.exe في قسم Assets في إصدارات GitHub. عند توفره، نزّل برنامج التثبيت وشغّله. هذه النسخة التجريبية غير موقّعة. للنسخة المحمولة، فك ضغط Glove-Portable-0.2.0-x64.zip بالكامل ثم شغّل Glove.exe من المجلد.",
+  "releasesAction": "عرض إصدارات Windows",
   "language": "العربية",
   "languageMenu": "لغة الموقع",
   "title": "Glove لنظام Windows | نقل الملفات وإشعارات Android",
@@ -15,8 +23,8 @@
   "notificationsBody": "اربط تطبيق Glove Companion على Android 11 أو أحدث بمسح رمز QR، ثم اختر التطبيقات التي تريد مشاركة إشعاراتها. يمكنك الرد من الكمبيوتر إذا أتاح الإشعار الأصلي الرد. يمكنك إبقاء خيارات المطوّر مغلقة.",
   "developerTitle": "أدوات مطوّري Android",
   "developerBody": "تتيح لك مساحة المطوّرين عرض شاشة Android والتحكم فيها عبر تصحيح الأخطاء اللاسلكي وأداة scrcpy الرسمية التي تُثبّت بشكل منفصل. استخدم MCP محليًا لاختبار جهاز Android مصرّح به.",
-  "setupTitle": "إعداد Glove على Windows",
-  "setupBody": "الشفرة المصدرية متاحة على GitHub. لتشغيل نسخة المعاينة، استخدم Windows x64 مع Git وNode.js 24 أو أحدث.",
+  "setupTitle": "شغّل Glove من الشفرة المصدرية",
+  "setupBody": "لبناء Glove من الشفرة المصدرية على GitHub، استخدم Windows x64 مع Git وNode.js 24 أو أحدث.",
   "setupSteps": [
     "استنسخ مستودع Glove من GitHub وافتح مجلده في PowerShell.",
     "ثبّت الاعتماديات باستخدام npm ci، ثم شغّل node node_modules/electron/install.js لتثبيت Electron.",

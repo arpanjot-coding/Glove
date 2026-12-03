@@ -1,5 +1,36 @@
+# --- autonomous-developer: ephemeral / local (do not commit) ---
 node_modules/
+.env
+.env.*
+.project_id
+.github_repo
+
+# Build and deployment output
+.vercel/output/
+.output/
 dist/
 release/
+coverage/
+*.tsbuildinfo
 *.log
+
+# Local tools and QA output
+.playwright-mcp/
+playwright-report/
+test-results/
+tmp/
+temp/
+/screenshots/
+/qa-*.png
 docs/test-runs/
+docs/plans/
+*.local.json
+
+# Android build output and signing keys
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+# The signed companion here is an intentional website download.
+!/docs/downloads/Glove-Companion-*.apk

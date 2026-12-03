@@ -95,7 +95,7 @@ public final class MainActivity extends Activity {
         mark.setImageResource(R.drawable.glove_icon);
         mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         header.addView(mark, new LinearLayout.LayoutParams(dp(42), dp(42)));
-        TextView brand = label("Glove Companion", 19, INK, true);
+        TextView brand = label(getString(R.string.app_name), 19, INK, true);
         LinearLayout.LayoutParams brandPosition = new LinearLayout.LayoutParams(-2, -2);
         brandPosition.setMarginStart(dp(10));
         header.addView(brand, brandPosition);
@@ -116,54 +116,54 @@ public final class MainActivity extends Activity {
     }
 
     private void showPairing(LinearLayout content) {
-        add(content, label("Connect to Windows", 30, INK, true), 22);
-        add(content, label("Keep this phone and your PC on the same private Wi-Fi network.", 16, MUTED, false), 8);
+        add(content, label(getString(R.string.connect_windows), 30, INK, true), 22);
+        add(content, label(getString(R.string.same_network), 16, MUTED, false), 8);
         LinearLayout card = card();
         add(content, card, 18);
         if (code != null) {
-            add(card, label("Approve on your PC", 20, INK, true), 0);
-            add(card, label("Check that Glove on Windows shows this same code before you approve.", 16, MUTED, false), 8);
+            add(card, label(getString(R.string.approve_on_pc), 20, INK, true), 0);
+            add(card, label(getString(R.string.check_code), 16, MUTED, false), 8);
             TextView value = label(code, 32, BLUE, true);
+            value.setTextDirection(View.TEXT_DIRECTION_LTR);
             value.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
             add(card, value, 12);
-            add(card, button("Cancel pairing", false, this::cancelPairing), 12);
+            add(card, button(getString(R.string.cancel_pairing), false, this::cancelPairing), 12);
         } else if (invitation != null) {
-            add(card, label("Pair with " + invitation.peer.address + "?", 20, INK, true), 0);
-            add(card, label("Glove will request approval from the PC that displayed this pairing code.", 16, MUTED, false), 8);
-            Button pair = button(busy ? "Contacting Windows…" : "Pair with this PC", true, this::beginPairing);
+            add(card, label(getString(R.string.pair_with_name, android.text.BidiFormatter.getInstance().unicodeWrap(invitation.peer.address)), 20, INK, true), 0);
+            add(card, label(getString(R.string.approval_hint), 16, MUTED, false), 8);
+            Button pair = button(busy ? getString(R.string.contacting_pc) : getString(R.string.pair_this_pc), true, this::beginPairing);
             pair.setEnabled(!busy);
             add(card, pair, 16);
-            add(card, button("Cancel pairing", false, this::cancelPairing), 6);
+            add(card, button(getString(R.string.cancel_pairing), false, this::cancelPairing), 6);
         } else {
-            add(card, label("Pair with a QR code", 20, INK, true), 0);
-            add(card, label("In Glove on your PC, open Personal and choose Pair Android. Scan the code here.", 16, MUTED, false), 8);
-            add(card, button("Scan Windows QR", true, this::requestScanner), 16);
-            add(card, button("Enter pairing details", false, this::enterDetails), 6);
+            add(card, label(getString(R.string.pair_with_qr), 20, INK, true), 0);
+            add(card, label(getString(R.string.pairing_instructions), 16, MUTED, false), 8);
+            add(card, button(getString(R.string.scan_qr), true, this::requestScanner), 16);
+            add(card, button(getString(R.string.enter_details), false, this::enterDetails), 6);
         }
     }
 
     private void showPaired(LinearLayout content, CompanionStore.Pair pair) {
-        add(content, label("Your Windows connection", 29, INK, true), 22);
-        add(content, label("Paired to " + pair.peer.address, 16, MUTED, false), 8);
+        add(content, label(getString(R.string.windows_connection), 29, INK, true), 22);
+        add(content, label(getString(R.string.paired_to_name, android.text.BidiFormatter.getInstance().unicodeWrap(pair.peer.address)), 16, MUTED, false), 8);
         LinearLayout card = card();
         add(content, card, 18);
-        add(card, label("Notifications and replies", 20, INK, true), 0);
+        add(card, label(getString(R.string.notifications_replies), 20, INK, true), 0);
         if (!listenerAllowed()) {
-            add(card, label("Allow notification access in Android, then choose the apps you want to see in Windows.", 16, MUTED, false), 8);
-            add(card, button("Allow notification access", true, this::openNotificationSettings), 16);
+            add(card, label(getString(R.string.notification_hint), 16, MUTED, false), 8);
+            add(card, button(getString(R.string.allow_notifications), true, this::openNotificationSettings), 16);
         } else {
             Set<String> apps = store.apps();
-            String status = store.paused() ? "Sharing is paused on this phone."
-                : apps.isEmpty() ? "Choose which apps can share notifications."
-                : "Sharing from " + apps.size() + (apps.size() == 1 ? " app." : " apps.")
-                    + " Phone lock hides previews and stops replies.";
+            String status = store.paused() ? getString(R.string.sharing_paused)
+                : apps.isEmpty() ? getString(R.string.choose_apps_hint)
+                : getString(R.string.selected_apps, apps.size());
             add(card, label(status, 16, MUTED, false), 8);
-            add(card, button("Choose apps", true, () -> chooseApps(pair)), 16);
-            add(card, button(store.paused() ? "Resume sharing" : "Pause sharing", false,
+            add(card, button(getString(R.string.choose_apps), true, () -> chooseApps(pair)), 16);
+            add(card, button(store.paused() ? getString(R.string.resume_sharing) : getString(R.string.pause_sharing), false,
                 () -> store.pause(!store.paused())), 6);
-            add(card, button("Manage notification access", false, this::openNotificationSettings), 6);
+            add(card, button(getString(R.string.manage_notifications), false, this::openNotificationSettings), 6);
         }
-        add(content, button("Forget this PC", false, () -> forgetPc(pair)), 12);
+        add(content, button(getString(R.string.forget_this_pc), false, () -> forgetPc(pair)), 12);
     }
 
     private boolean listenerAllowed() {
@@ -181,7 +181,7 @@ public final class MainActivity extends Activity {
             try {
                 startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
             } catch (android.content.ActivityNotFoundException missing) {
-                message = "Open Android Settings and search for Notification access.";
+                message = getString(R.string.notification_settings);
                 render();
             }
         }
@@ -199,7 +199,7 @@ public final class MainActivity extends Activity {
         apps.sort(Comparator.comparing(Map.Entry<String, String>::getValue, String.CASE_INSENSITIVE_ORDER)
             .thenComparing(Map.Entry::getKey));
         if (apps.isEmpty()) {
-            message = "No launchable apps were found on this phone.";
+            message = getString(R.string.no_apps);
             render();
             return;
         }
@@ -211,28 +211,28 @@ public final class MainActivity extends Activity {
         for (int i = 0; i < apps.size(); i++) {
             Map.Entry<String, String> app = apps.get(i);
             labels[i] = labelCounts.get(app.getValue()) > 1
-                ? app.getValue() + " (" + app.getKey() + ")" : app.getValue();
+                ? app.getValue() + " (" + android.text.BidiFormatter.getInstance().unicodeWrap(app.getKey()) + ")" : app.getValue();
             checked[i] = selected.contains(app.getKey());
         }
-        new AlertDialog.Builder(this).setTitle("Choose apps")
+        new AlertDialog.Builder(this).setTitle(getString(R.string.choose_apps))
             .setMultiChoiceItems(labels, checked, (dialog, index, enabled) -> {
                 String app = apps.get(index).getKey();
                 if (enabled) selected.add(app);
                 else selected.remove(app);
             })
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Save", (dialog, which) -> {
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.save), (dialog, which) -> {
                 if (store.matches(pair)) store.apps(selected);
             })
             .show();
     }
 
     private void forgetPc(CompanionStore.Pair pair) {
-        new AlertDialog.Builder(this).setTitle("Forget this PC?")
-            .setMessage("Glove will stop sharing notifications with this Windows pairing. You can pair again with a new QR code.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Forget PC", (dialog, which) -> {
-                message = "Pairing removed.";
+        new AlertDialog.Builder(this).setTitle(getString(R.string.forget_title))
+            .setMessage(getString(R.string.forget_hint))
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.forget_pc), (dialog, which) -> {
+                message = getString(R.string.pairing_removed);
                 if (store.matches(pair)) store.forget();
                 pair.peer.revoke(pair.ticket);
             }).show();
@@ -251,7 +251,7 @@ public final class MainActivity extends Activity {
         if (request != CAMERA_REQUEST) return;
         if (results.length != 0 && results[0] == PackageManager.PERMISSION_GRANTED) openScanner();
         else {
-            message = "Camera access is needed to scan. You can enter pairing details instead.";
+            message = getString(R.string.camera_permission);
             render();
         }
     }
@@ -269,20 +269,21 @@ public final class MainActivity extends Activity {
 
     private void enterDetails() {
         EditText input = new EditText(this);
-        input.setHint("Pairing details from Glove for Windows");
+        input.setHint(getString(R.string.details_hint));
         input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(512)});
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT
             | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             | android.text.InputType.TYPE_TEXT_FLAG_MULTI_LINE);
         input.setMinLines(3);
+        input.setTextDirection(View.TEXT_DIRECTION_LTR);
         input.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
         LinearLayout container = column();
         container.setPadding(dp(20), dp(8), dp(20), 0);
         container.addView(input);
-        new AlertDialog.Builder(this).setTitle("Enter pairing details")
+        new AlertDialog.Builder(this).setTitle(getString(R.string.enter_details))
             .setView(container)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Continue", (dialog, which) -> acceptDetails(input.getText().toString()))
+            .setNegativeButton(getString(R.string.cancel), null)
+            .setPositiveButton(getString(R.string.continue_action), (dialog, which) -> acceptDetails(input.getText().toString()))
             .show();
     }
 
@@ -292,7 +293,7 @@ public final class MainActivity extends Activity {
             invitation = PeerConnection.Invitation.parse(text.trim());
             message = "";
         } catch (Exception error) {
-            message = "That code does not look like a Glove Windows pairing code. Generate a fresh code on the PC.";
+            message = getString(R.string.invalid_invitation);
         }
         render();
     }
@@ -338,7 +339,7 @@ public final class MainActivity extends Activity {
     private void poll(int attempt) {
         if (attempt != revision || ticket == null || invitation == null) return;
         if (SystemClock.elapsedRealtime() >= deadline) {
-            fail(attempt, "Pairing expired. Create a fresh code in Glove on Windows.");
+            fail(attempt, getString(R.string.pairing_expired));
             return;
         }
         CompanionStore.Pair request = new CompanionStore.Pair(invitation.peer, ticket);
@@ -348,13 +349,13 @@ public final class MainActivity extends Activity {
                 main.post(() -> {
                     if (attempt != revision) return;
                     if (SystemClock.elapsedRealtime() >= deadline) {
-                        fail(attempt, "Pairing expired. Create a fresh code in Glove on Windows.");
+                        fail(attempt, getString(R.string.pairing_expired));
                         return;
                     }
                     switch (state) {
                         case "pending" -> main.postDelayed(() -> poll(attempt), 900);
                         case "paired" -> finishPairing(attempt, request);
-                        default -> fail(attempt, "The PC declined or expired this pairing. Start again from Windows.");
+                        default -> fail(attempt, getString(R.string.pairing_declined));
                     }
                 });
             } catch (PeerConnection.StatusException error) {
@@ -367,7 +368,7 @@ public final class MainActivity extends Activity {
 
     private void finishPairing(int attempt, CompanionStore.Pair pair) {
         if (store.pair() != null) {
-            fail(attempt, "This phone is already paired. Forget its current PC before pairing again.");
+            fail(attempt, getString(R.string.already_paired));
             return;
         }
         try {
@@ -376,21 +377,21 @@ public final class MainActivity extends Activity {
             message = "";
             render();
         } catch (Exception error) {
-            fail(attempt, "Android could not save this pairing. Forget the phone in Glove on Windows and try again.");
+            fail(attempt, getString(R.string.save_failure));
         }
     }
 
     private String pairingError(Exception error) {
         if (error instanceof PeerConnection.StatusException status) {
             if (status.status == 401 || status.status == 403 || status.status == 410) {
-                return "The Windows code is no longer valid. Generate a fresh code on your PC.";
+                return getString(R.string.invalid_code);
             }
-            if (status.status == 409) return "Check the pending pairing in Glove on Windows.";
+            if (status.status == 409) return getString(R.string.pending_pairing);
         }
         if (error instanceof javax.net.ssl.SSLException) {
-            return "The PC’s secure connection could not be verified. Scan a new code directly from your Windows app.";
+            return getString(R.string.tls_failure);
         }
-        return "Could not reach Glove. Check that both devices are on the same Wi-Fi and that Windows allows Glove on your private network.";
+        return getString(R.string.connection_failure);
     }
 
     private void fail(int attempt, String feedback) {

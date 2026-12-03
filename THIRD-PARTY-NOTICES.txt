@@ -451,7 +451,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ========================================================================
 
-node-forge 1.4.3
+node-forge 1.4.4
 Selected license: BSD-3-Clause
 File: LICENSE
 You may use the Forge project under the terms of either the BSD License or the

@@ -33,6 +33,8 @@ import org.json.JSONObject;
 
 public final class GloveNotificationListener extends NotificationListenerService {
     private static final int INTERVAL = 2_500;
+    // Keep the desktop's 12-second online lease alive while there is nothing to reply to.
+    private static final int IDLE_INTERVAL = 7_500;
     private static final int MAX_BACKOFF = 20_000;
     private static final int MAX_NOTIFICATIONS = 50;
     private static final Pattern SENSITIVE_TEXT = Pattern.compile(
@@ -127,9 +129,11 @@ public final class GloveNotificationListener extends NotificationListenerService
 
     @Override public void onNotificationPosted(StatusBarNotification notification) {
         if (!canShare()) return;
+        boolean wasEmpty = entries.isEmpty();
         Entry entry = entry(notification);
         if (entry == null) entries.remove(notification.getKey());
         else entries.put(notification.getKey(), entry);
+        if (wasEmpty && entry != null && !pcPaused) schedule(0);
     }
 
     @Override public void onNotificationRemoved(StatusBarNotification notification) {
@@ -158,6 +162,8 @@ public final class GloveNotificationListener extends NotificationListenerService
     }
 
     private Entry entry(StatusBarNotification status) {
+        // The app picker lists packages in this profile. Android may also deliver work-profile events.
+        if (!android.os.Process.myUserHandle().equals(status.getUser())) return null;
         String packageName = status.getPackageName();
         if (!store.apps().contains(packageName) || getPackageName().equals(packageName)) return null;
         Notification notification = status.getNotification();
@@ -284,13 +290,13 @@ public final class GloveNotificationListener extends NotificationListenerService
         boolean changed = revision != generation;
         boolean resumed = false;
         if (response != null) {
-            delay = INTERVAL;
             result = null;
             boolean wasPaused = pcPaused;
             pcPaused = response.optBoolean("paused");
             resumed = wasPaused && !pcPaused;
             JSONObject command = response.optJSONObject("command");
             if (command != null) receiveReply(command, !changed && !pcPaused);
+            delay = sharingAllowed && !pcPaused && !entries.isEmpty() ? INTERVAL : IDLE_INTERVAL;
         } else if (!changed) {
             delay = Math.min(delay * 2, MAX_BACKOFF);
         }

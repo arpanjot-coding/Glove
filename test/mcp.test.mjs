@@ -2,7 +2,11 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { hashApk } from '../src/mcp/apk.mjs';
+import { mcpConfig } from '../src/desktop/mcp-config.mjs';
 import { createInterface } from 'node:readline';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -14,8 +18,20 @@ const parameters = {
   protocolVersion: '2025-11-25', capabilities: {}, clientInfo: { name: 'glove-test', version: '1' }
 };
 
-function connectFixture(t, mode) {
-  const child = spawn(process.execPath, [fixture, mode], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
+test('copied MCP profiles use the bundled runtime in packaged builds and Node in source checkouts', () => {
+  const exe = 'C:\\Test Profiles\\Glove.exe';
+  const args = ['C:\\Test Profiles\\resources\\mcp\\main.mjs', '--adb', 'C:\\Tools\\adb.exe'];
+  const packaged = JSON.parse(mcpConfig('json', args, exe)).mcpServers.glove;
+  assert.deepEqual(packaged, { command: exe, args, env: { ELECTRON_RUN_AS_NODE: '1' } });
+  const toml = mcpConfig('codex', args, exe);
+  assert.ok(toml.includes('command = ' + JSON.stringify(exe)));
+  assert.ok(toml.includes('[mcp_servers.glove.env]\nELECTRON_RUN_AS_NODE = "1"'));
+  assert.deepEqual(JSON.parse(mcpConfig('json', args)).mcpServers.glove, { command: 'node', args });
+  assert.ok(!mcpConfig('codex', args).includes('ELECTRON_RUN_AS_NODE'));
+});
+
+function connectFixture(t, mode, ...args) {
+  const child = spawn(process.execPath, [fixture, mode, ...args], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
   const closed = once(child, 'close');
   child.stdin.on('error', () => {});
   const messages = new Map();
@@ -102,6 +118,40 @@ test('explicit UI input accepts bounded gestures only after a fresh screenshot',
   assert.equal((await client.call('android_swipe', { x1: 0, y1: 0, x2: 0, y2: 0, durationMs: 2000 })).result.isError, true);
   assert.match((await client.call('android_swipe', { x1: 0, y1: 0, x2: 0, y2: 0 })).result.content[0].text, /^Swipe sent/);
   assert.match((await client.call('android_back')).result.content[0].text, /^Back sent/);
+});
+
+test('APK installation pins the exact owner-approved build, and only the configured app can be launched', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'glove-apk-test-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const apk = join(directory, 'approved.apk');
+  await writeFile(apk, 'approved bytes');
+  const digest = await hashApk(apk);
+  const client = connectFixture(t, 'app', apk, digest);
+  await client.initialize();
+  const names = (await client.request('tools/list').result).result.tools.map(tool => tool.name);
+  assert.deepEqual(names, ['android_list_devices', 'android_screenshot', 'android_install_apk', 'android_launch_app']);
+  for (const [name, args] of [['android_install_apk', { path: apk }], ['android_launch_app', { package: 'com.other.app' }]]) {
+    assert.equal((await client.call(name, args)).result.isError, true);
+  }
+  assert.match((await client.call('android_install_apk')).result.content[0].text, new RegExp(digest));
+  assert.match((await client.call('android_launch_app')).result.content[0].text, /opened com.glove.fixture/);
+  await writeFile(apk, 'changed bytes');
+  const changed = (await client.call('android_install_apk')).result;
+  assert.equal(changed.isError, true);
+  assert.match(changed.content[0].text, /differs from the approved build/);
+});
+
+test('install and launch privileges require complete configuration and stay independent', () => {
+  const device = 'emulator-5554';
+  const installApk = resolve('app.apk');
+  const apkSha256 = 'a'.repeat(64);
+  for (const options of [{ installApk, apkSha256 }, { device, installApk }, { device, apkSha256 },
+    { device, installApk: 'app.apk', apkSha256 }, { device, installApk, apkSha256: 'bad' }, { launchPackage: 'com.example.app' },
+    { device, launchPackage: 'invalid activity' }]) assert.throws(() => createAndroidTools(options));
+  assert.deepEqual([...createAndroidTools({ device, launchPackage: 'com.example.app' }).keys()],
+    ['android_list_devices', 'android_screenshot', 'android_launch_app']);
+  assert.deepEqual([...createAndroidTools({ device, installApk, apkSha256 }).keys()],
+    ['android_list_devices', 'android_screenshot', 'android_install_apk']);
 });
 
 test('MCP rejects overlapping operations and remains responsive during cancellation', { timeout: 5000 }, async t => {

@@ -7,7 +7,7 @@
   <meta name="description" content="Connect a local MCP client to an authorized Android test phone over Wi-Fi. Set up Glove MCP for Android screenshots and bounded UI checks.">
   <link rel="canonical" href="https://arpanjot-coding.github.io/Glove/developers/">
   <link rel="icon" type="image/svg+xml" href="../assets/glove.svg">
-  <link rel="stylesheet" href="../assets/site.css?v=19245460c2a8">
+  <link rel="stylesheet" href="../assets/site.css?v=114c99101ec5">
   <meta name="theme-color" content="#f2f6ff">
   <meta property="og:site_name" content="Glove">
   <meta property="og:type" content="website">
@@ -35,14 +35,23 @@
         <nav class="language-options" aria-label="Language">
           <a href="../" hreflang="en" lang="en" dir="auto">English</a>
           <a href="../ar/" hreflang="ar" lang="ar" dir="auto">العربية</a>
+          <a href="../bn/" hreflang="bn" lang="bn" dir="auto">বাংলা</a>
           <a href="../de/" hreflang="de" lang="de" dir="auto">Deutsch</a>
           <a href="../es/" hreflang="es" lang="es" dir="auto">Español</a>
           <a href="../fr/" hreflang="fr" lang="fr" dir="auto">Français</a>
           <a href="../hi/" hreflang="hi" lang="hi" dir="auto">हिंदी</a>
+          <a href="../id/" hreflang="id" lang="id" dir="auto">Bahasa Indonesia</a>
           <a href="../it/" hreflang="it" lang="it" dir="auto">Italiano</a>
           <a href="../ja/" hreflang="ja" lang="ja" dir="auto">日本語</a>
+          <a href="../ko/" hreflang="ko" lang="ko" dir="auto">한국어</a>
+          <a href="../nl/" hreflang="nl" lang="nl" dir="auto">Nederlands</a>
+          <a href="../pl/" hreflang="pl" lang="pl" dir="auto">Polski</a>
+          <a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" dir="auto">Português (Brasil)</a>
           <a href="../ru/" hreflang="ru" lang="ru" dir="auto">Русский</a>
+          <a href="../sv/" hreflang="sv" lang="sv" dir="auto">Svenska</a>
           <a href="../th/" hreflang="th" lang="th" dir="auto">ไทย</a>
+          <a href="../tr/" hreflang="tr" lang="tr" dir="auto">Türkçe</a>
+          <a href="../uk/" hreflang="uk" lang="uk" dir="auto">Українська</a>
           <a href="../vi/" hreflang="vi" lang="vi" dir="auto">Tiếng Việt</a>
           <a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" dir="auto">简体中文</a>
         </nav>
@@ -76,8 +85,8 @@
       <section id="workflow" aria-labelledby="workflow-title">
         <h2 id="workflow-title">Connect your test device</h2>
         <ol>
-          <li>Pair the device in Glove using Android’s Wireless debugging settings and confirm it appears as connected.</li>
-          <li>Install Node.js 24 or newer. In Glove, open <strong>Developer → MCP testing</strong>, select the connected device, and copy the configuration for Codex or Claude Code. Other stdio clients can use the server command from the repository guide.</li>
+          <li>Connect an Android test phone over authorized USB debugging, use an authorized emulator, or pair through Android’s Wireless debugging settings. Check that Glove lists the intended device.</li>
+          <li>In Glove, open <strong>Developer → MCP testing</strong>, select the device, and copy the configuration for your local MCP client. The Windows installer and portable build include the MCP runtime.</li>
           <li>Open your client’s MCP tool list and choose the intended device before requesting a screenshot or running a UI check.</li>
         </ol>
         <p>The repository guide includes the exact setup commands for Codex, Claude Code, VS Code and other stdio clients. <a href="https://github.com/arpanjot-coding/Glove/blob/main/docs/MCP.md">Read the Glove MCP setup guide.</a></p>
@@ -88,6 +97,7 @@
         <dl class="device-list">
           <div><dt>Discover devices</dt><dd>List Android devices already authorized in ADB.</dd></div>
           <div><dt>Capture the screen</dt><dd>Request a screenshot from a selected test device.</dd></div>
+          <div><dt>Install and launch a test app</dt><dd>Select a local APK in Glove to authorize its exact SHA-256 digest. Set the application ID to authorize opening the app. The client can then call <code>android_install_apk</code> and <code>android_launch_app</code> on the selected Android device.</dd></div>
           <div><dt>Opt in to input</dt><dd>Enable the basic UI actions in the MCP guide when a test needs them. Keep inspection read only for screenshot tasks.</dd></div>
         </dl>
         <p>The server runs on the Windows PC over standard input and output. Phone pairing and authorization happen through Android and Glove. iPhone viewing uses the separate Glove screen viewer.</p>

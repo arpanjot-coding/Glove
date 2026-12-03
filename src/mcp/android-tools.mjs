@@ -2,6 +2,7 @@
 import { execFile } from 'node:child_process';
 import { dirname } from 'node:path';
 import { promisify } from 'node:util';
+import { validApkPath, validDigest, validPackageName, withVerifiedApk } from './apk.mjs';
 
 const exec = promisify(execFile);
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
@@ -14,7 +15,7 @@ export function validSerial(serial) {
 }
 
 export function createAdbRunner(adb, port = 5037) {
-  return async (args, { signal, maxBuffer = 1024 * 1024 } = {}) => {
+  return async (args, { signal, maxBuffer = 1024 * 1024, timeout = 10_000 } = {}) => {
     try {
       const { stdout } = await exec(adb, ['-H', '127.0.0.1', '-P', String(port), ...args], {
         cwd: dirname(adb),
@@ -22,13 +23,15 @@ export function createAdbRunner(adb, port = 5037) {
         maxBuffer,
         shell: false,
         signal,
-        timeout: 10000,
+        timeout,
         windowsHide: true
       });
       return stdout;
     } catch (error) {
       if (error.code === 'ERR_CHILD_PROCESS_STDIO_MAXBUFFER') throw new Error('Android output exceeded the size limit.');
-      if (error.killed && !signal?.aborted) throw new Error('Android did not respond within 10 seconds.');
+      if (error.killed && !signal?.aborted) throw new Error(`Android did not respond within ${timeout / 1000} seconds. Check the device before retrying.`);
+      const installFailure = args[2] === 'install' && String(error.stderr || error.stdout || '').match(/\bINSTALL_(?:FAILED|PARSE_FAILED)_[A-Z0-9_]+\b/);
+      if (installFailure) throw new Error(`Android declined the APK (${installFailure[0]}). Check its signature, version and device policy.`);
       if (error.code === 'ENOENT') throw new Error('ADB could not start. Check the configured tools path.');
       throw new Error('ADB could not complete the request. Check that the selected device is connected and authorized.');
     }
@@ -90,9 +93,15 @@ const swipeSchema = {
 const readOnly = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
 const inputAction = { readOnlyHint: false, destructiveHint: true, openWorldHint: true };
 
-export function createAndroidTools({ run, device, allowInput = false }) {
+export function createAndroidTools({ run, device, allowInput = false, installApk, apkSha256, launchPackage }) {
   if (device !== undefined && !validSerial(device)) throw new Error('Invalid Android device serial.');
   if (allowInput && !device) throw new Error('UI input requires a configured Android device.');
+  if (installApk !== undefined || apkSha256 !== undefined) {
+    if (!device || !validApkPath(installApk) || !validDigest(apkSha256)) throw new Error('APK installation requires a selected device, an absolute local .apk path and its SHA-256 digest.');
+  }
+  if (launchPackage !== undefined && (!device || !validPackageName(launchPackage))) {
+    throw new Error('App launch requires a selected device and a valid Android application ID, such as com.example.app.');
+  }
 
   const tools = new Map();
   let lastScreen;
@@ -125,6 +134,41 @@ export function createAndroidTools({ run, device, allowInput = false }) {
       const size = dimensions(png);
       if (allowInput) lastScreen = { ...size, transport, capturedAt: performance.now() };
       return { content: [{ type: 'image', mimeType: 'image/png', data: png.toString('base64') }] };
+    });
+  }
+
+  if (installApk) {
+    add('android_install_apk', 'Install or update the single APK approved in the owner configuration on the selected device. Android checks its signature and upgrade policy.', emptySchema, inputAction, async (_args, signal) => {
+      lastScreen = undefined;
+      const transport = await selectedTransport(signal);
+      await withVerifiedApk(installApk, apkSha256, signal, async copy => {
+        // Check the transport again after reading a potentially large local file.
+        if (await selectedTransport(signal) !== transport) throw new Error('The device connection changed. Retry after checking the selected device.');
+        const result = await run(['-t', transport, 'install', '--user', 'current', '-r', copy], { signal, timeout: 120_000 });
+        if (!/^Success\s*$/m.test(result.toString('utf8'))) throw new Error('Android did not confirm installation. Check the device before retrying.');
+      });
+      return { content: [{ type: 'text', text: `Installed the approved APK. SHA-256 ${apkSha256.toLowerCase()}.` }] };
+    });
+  }
+
+  if (launchPackage) {
+    add('android_launch_app', `Open the launcher activity for the configured app ${launchPackage} on the selected device.`, emptySchema, inputAction, async (_args, signal) => {
+      lastScreen = undefined;
+      const transport = await selectedTransport(signal);
+      const intent = ['-a', 'android.intent.action.MAIN', '-c', 'android.intent.category.LAUNCHER'];
+      const resolve = await run(['-t', transport, 'shell', 'cmd', 'package', 'resolve-activity', '--brief',
+        '--user', 'current', ...intent, '-p', launchPackage], { signal });
+      const component = resolve.toString('utf8').trim().split(/\r?\n/).at(-1);
+      const [owner, activity, extra] = component.split('/');
+      if (owner !== launchPackage || extra !== undefined || !/^\.?[A-Za-z_$][A-Za-z0-9_.$]*$/.test(activity ?? '')) {
+        throw new Error('The selected app has no available launcher activity for the current Android user.');
+      }
+      signal?.throwIfAborted();
+      const result = await run(['-t', transport, 'shell', 'am', 'start', '-W', '--user', 'current',
+        ...intent, '-n', `'${component}'`], { signal, timeout: 30_000 });
+      const output = result.toString('utf8');
+      if (!/^Status:\s*ok\s*$/m.test(output) || /^Error[: ]/m.test(output)) throw new Error('Android could not open the selected app. Check that it is installed for the current user and has a launcher activity.');
+      return { content: [{ type: 'text', text: `Android opened ${launchPackage}. Capture a screenshot to verify the screen.` }] };
     });
   }
 

@@ -35,6 +35,7 @@ const QR_MDNS_HELP = 'ADB network discovery is unavailable. Select a current scr
 const TOOLS_HELP = 'Choose an extracted scrcpy tools folder in Developer. It must contain adb.exe and scrcpy.exe.';
 const TOOLS_CHANGED = 'The Android tools folder changed. Retry with the selected tools.';
 const MIRROR_CANCELLED = 'Opening the Android screen was cancelled.';
+const paired = /(?:^|\n)(?:Enter pairing code: *)?Successfully paired to /i;
 const qrState = (status = 'idle', error = '') => ({ active: false, value: '', expiresAt: null, status, ...(error ? { error } : {}) });
 const transportGuid = serial => serial.replace(/\._adb-tls-connect\._tcp(?:\.local)?\.?$/, '');
 
@@ -63,12 +64,19 @@ export class AndroidService {
     if (!folder) return false;
     return Promise.all(['adb.exe', 'scrcpy.exe'].map(async name => (await stat(join(folder, name)).catch(() => null))?.isFile() || false)).then(flags => flags.every(Boolean));
   }
-  async run(args, { signal, folder = this.getFolder() } = {}) {
+  async run(args, { signal, folder = this.getFolder(), pairingCode } = {}) {
     const generation = this.toolsGeneration;
     if (!await this.ready(folder)) throw new Error(TOOLS_HELP);
     signal?.throwIfAborted();
     if (generation !== this.toolsGeneration || folder !== this.getFolder()) throw new Error(TOOLS_CHANGED);
-    const { stdout, stderr } = await exec(join(folder, 'adb.exe'), args, { cwd: folder, shell: false, windowsHide: true, timeout: 25000, maxBuffer: 1024 * 1024, signal });
+    const execution = exec(join(folder, 'adb.exe'), args, { cwd: folder, shell: false, windowsHide: true, timeout: 25000, maxBuffer: 1024 * 1024, signal });
+    if (pairingCode !== undefined) {
+      // ADB reads one line from stdin when the password is omitted from its command line.
+      const input = execution.child.stdin;
+      input.on('error', () => {}); // A cancelled or exited ADB reports failure through execution.
+      input.end(pairingCode + '\n');
+    }
+    const { stdout, stderr } = await execution;
     if (generation !== this.toolsGeneration || folder !== this.getFolder()) throw new Error(TOOLS_CHANGED);
     return `${stdout}\n${stderr}`.trim();
   }
@@ -90,12 +98,12 @@ export class AndroidService {
     const target = endpoint(address);
     if (typeof code !== 'string' || !/^\d{6}$/.test(code)) throw new Error('Enter the six-digit pairing code shown on the phone.');
     let result;
-    try { result = await this.run(['pair', target, code]); }
+    try { result = await this.run(['pair', target], { pairingCode: code }); }
     catch (error) {
       if ([TOOLS_HELP, TOOLS_CHANGED].includes(error.message)) throw error;
       throw new Error('Pairing failed. Check the pairing address and code.');
     }
-    if (!/(?:^|\n)Successfully paired to /i.test(result)) throw new Error('Pairing failed. Check the pairing address and code.');
+    if (!paired.test(result)) throw new Error('Pairing failed. Check the pairing address and code.');
     return 'Phone paired. Now use the IP address and port from the main Wireless debugging screen to connect.';
   }
   async connect(address) {
@@ -158,9 +166,9 @@ export class AndroidService {
         if (found) {
           this.qr.status = 'pairing';
           this.onChange();
-          const result = await this.run(['pair', found.address, this.qrSecret], options);
+          const result = await this.run(['pair', found.address], { ...options, pairingCode: this.qrSecret });
           if (!this.qrCurrent(generation)) return;
-          if (!/(?:^|\n)Successfully paired to /i.test(result)) return this.finishQr(generation, 'error', 'QR pairing failed. Generate a new QR code, keep the phone pairing screen open, and check the Wi-Fi network.');
+          if (!paired.test(result)) return this.finishQr(generation, 'error', 'QR pairing failed. Generate a new QR code, keep the phone pairing screen open, and check the Wi-Fi network.');
           const guid = result.match(/\[guid=([^\]\r\n]+)\]/)?.[1];
           this.qrPairing = { address: found.address, guid };
           this.qr.status = 'connecting';
@@ -191,8 +199,7 @@ export class AndroidService {
       }
       this.scheduleQr(generation);
     } catch {
-      // execFile errors can contain its entire command, including the QR
-      // password. Never expose those errors in state, logs, or IPC responses.
+      // Return actionable pairing feedback without exposing raw child-process output.
       if (this.qrCurrent(generation)) this.finishQr(generation, 'error', this.qrPairing ? QR_CONNECT_HELP : 'QR pairing could not continue. Check the tools folder, Wi-Fi network and Windows access for adb.exe, then generate a new code.');
     }
   }

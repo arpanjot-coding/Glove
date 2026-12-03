@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Test-only Android runner for real MCP stdio transport checks.
 import { setTimeout } from 'node:timers/promises';
+import { readFile } from 'node:fs/promises';
 import { createAndroidTools } from '../src/mcp/android-tools.mjs';
 import { serveMcp } from '../src/mcp/protocol.mjs';
 
@@ -25,6 +26,16 @@ async function run(args, { signal }) {
     if (mode === 'reconnect' && transport === 8) transport = 9;
     return png;
   }
+  if (mode === 'app' && args.length === 7 && args.slice(0, 6).join(' ') === '-t 8 install --user current -r') {
+    if (args[6] === process.argv[3] || (await readFile(args[6], 'utf8')) !== 'approved bytes') throw new Error('Install did not use the verified copy.');
+    return Buffer.from('Performing Streamed Install\nSuccess\n');
+  }
+  if (mode === 'app' && args.join(' ') === '-t 8 shell cmd package resolve-activity --brief --user current -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.glove.fixture') {
+    return Buffer.from('priority=0 isDefault=false\ncom.glove.fixture/.MainActivity\n');
+  }
+  if (mode === 'app' && args.join(' ') === "-t 8 shell am start -W --user current -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n 'com.glove.fixture/.MainActivity'") {
+    return Buffer.from('Status: ok\nActivity: com.glove.fixture/.MainActivity\nComplete\n');
+  }
   if ([
     'shell input tap 0 0',
     'shell input swipe 0 0 0 0 300',
@@ -35,5 +46,6 @@ async function run(args, { signal }) {
   throw new Error('Unexpected ADB invocation in the test fixture.');
 }
 
-const tools = createAndroidTools({ run, device: mode === 'list' ? undefined : serial, allowInput: mode === 'input' || mode === 'reconnect' });
+const tools = createAndroidTools({ run, device: mode === 'list' ? undefined : serial, allowInput: mode === 'input' || mode === 'reconnect',
+  ...(mode === 'app' ? { installApk: process.argv[3], apkSha256: process.argv[4], launchPackage: 'com.glove.fixture' } : {}) });
 await serveMcp({ input: process.stdin, output: process.stdout, tools, version: '0.1.0-test' });

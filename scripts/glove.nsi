@@ -21,9 +21,12 @@ VIAddVersionKey "ProductVersion" "${GLOVE_VERSION}"
 !define MUI_UNICON "..\assets\glove.ico"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN "$INSTDIR\Glove.exe"
-!define MUI_FINISHPAGE_RUN_TEXT "Open Glove"
 !define GLOVE_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Glove"
 !define GLOVE_SETUP_MUTEX "Local\Glove.Setup"
+!define MUI_LANGDLL_ALLLANGUAGES
+!define MUI_LANGDLL_REGISTRY_ROOT HKCU
+!define MUI_LANGDLL_REGISTRY_KEY "${GLOVE_UNINSTALL_KEY}"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
@@ -31,22 +34,44 @@ VIAddVersionKey "ProductVersion" "${GLOVE_VERSION}"
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "Arabic"
+!insertmacro MUI_LANGUAGE "German"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "French"
+!insertmacro MUI_LANGUAGE "Hindi"
+!insertmacro MUI_LANGUAGE "Indonesian"
+!insertmacro MUI_LANGUAGE "Italian"
+!insertmacro MUI_LANGUAGE "Japanese"
+!insertmacro MUI_LANGUAGE "Korean"
+!insertmacro MUI_LANGUAGE "Dutch"
+!insertmacro MUI_LANGUAGE "Polish"
+!insertmacro MUI_LANGUAGE "PortugueseBR"
+!insertmacro MUI_LANGUAGE "Russian"
+!insertmacro MUI_LANGUAGE "Swedish"
+!insertmacro MUI_LANGUAGE "Thai"
+!insertmacro MUI_LANGUAGE "Turkish"
+!insertmacro MUI_LANGUAGE "Ukrainian"
+!insertmacro MUI_LANGUAGE "Vietnamese"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+!include /CHARSET=UTF8 "installer-languages.nsh"
+!insertmacro MUI_RESERVEFILE_LANGDLL
 
 Function .onInit
+  !insertmacro MUI_LANGDLL_DISPLAY
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "${GLOVE_SETUP_MUTEX}") p .r1 ?e'
   Pop $2
   ${If} $1 == 0
   ${OrIf} $2 == 183
-    MessageBox MB_ICONSTOP "Another Glove Setup is already running." /SD IDOK
+    MessageBox MB_ICONSTOP "$(GloveSetupBusy)" /SD IDOK
     Abort
   ${EndIf}
   ${IfNot} ${RunningX64}
-    MessageBox MB_ICONSTOP "Glove requires 64-bit Windows." /SD IDOK
+    MessageBox MB_ICONSTOP "$(GloveRequires64)" /SD IDOK
     Abort
   ${EndIf}
   FindWindow $0 "" "Glove"
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Close Glove, then run Setup again." /SD IDOK
+    MessageBox MB_ICONSTOP "$(GloveCloseForSetup)" /SD IDOK
     Abort
   ${EndIf}
 FunctionEnd
@@ -68,16 +93,17 @@ Section "Glove"
 SectionEnd
 
 Function un.onInit
+  !insertmacro MUI_UNGETLANGUAGE
   System::Call 'kernel32::CreateMutexW(p 0, i 0, w "${GLOVE_SETUP_MUTEX}") p .r1 ?e'
   Pop $2
   ${If} $1 == 0
   ${OrIf} $2 == 183
-    MessageBox MB_ICONSTOP "Another Glove Setup is already running." /SD IDOK
+    MessageBox MB_ICONSTOP "$(GloveSetupBusy)" /SD IDOK
     Abort
   ${EndIf}
   FindWindow $0 "" "Glove"
   ${If} $0 != 0
-    MessageBox MB_ICONSTOP "Close Glove before uninstalling." /SD IDOK
+    MessageBox MB_ICONSTOP "$(GloveCloseForRemoval)" /SD IDOK
     Abort
   ${EndIf}
 FunctionEnd

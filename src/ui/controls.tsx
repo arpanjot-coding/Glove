@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import { t } from './language';
 import { useEffect, useState } from 'react';
 import {
   Add24Regular, Alert24Regular, ArrowDownload24Regular, ArrowRight24Regular, ArrowSync24Regular,
@@ -21,7 +22,7 @@ export function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: num
   return <Glyph width={size} height={size} style={{ fontSize: size }} aria-hidden="true"/>;
 }
 
-export function Qr({ value, label = 'Scan this connection QR code with your phone' }: { value: string; label?: string }) {
+export function Qr({ value, label = t("Scan this connection QR code with your phone") }: { value: string; label?: string }) {
   const [result, setResult] = useState<{ value: string; src: string } | null>(null);
   useEffect(() => {
     if (!value) return;
@@ -33,5 +34,5 @@ export function Qr({ value, label = 'Scan this connection QR code with your phon
     return () => { cancelled = true; };
   }, [value]);
   if (value && result?.value === value && result.src) return <img className="qr" src={result.src} alt={label}/>;
-  return <div className="qr placeholder" role="status">{value && result?.value === value ? 'Could not generate QR code. Restart this session.' : 'Preparing QR code…'}</div>;
+  return <div className="qr placeholder" role="status">{value && result?.value === value ? t("Could not generate QR code. Restart this session.") : t("Preparing QR code…")}</div>;
 }

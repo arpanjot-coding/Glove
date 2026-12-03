@@ -2,7 +2,8 @@
 import http from 'node:http';
 import os from 'node:os';
 import {randomBytes} from 'node:crypto';
-import {setupPage, screenPage, screenScript} from './pages.mjs';
+import {setupPage, screenPage, screenScriptFor} from './pages.mjs';
+import {phoneLanguage} from '../phone/language.mjs';
 
 const token = () => randomBytes(32).toString('hex');
 const MAX_BODY = 256 * 1024;
@@ -137,7 +138,8 @@ export class ViewService {
     if (request.method !== 'GET') return send(response,405,{error:'Method not allowed.'},'application/json; charset=utf-8',{Allow:'GET'});
     if (url.pathname === base) {
       const host = new URL(`http://${request.headers.host}`).hostname;
-      return send(response,200,setupPage({secureUrl:`https://${host}:${this.state.port}/s/${this.screenToken}/`,profilePath:`${base}glove.mobileconfig`,fingerprint:this.state.fingerprint,rootName:this.state.rootName}),'text/html; charset=utf-8');
+      const locale = phoneLanguage(request.headers['accept-language']);
+      return send(response,200,setupPage({secureUrl:`https://${host}:${this.state.port}/s/${this.screenToken}/`,profilePath:`${base}glove.mobileconfig`,fingerprint:this.state.fingerprint,rootName:this.state.rootName},locale),'text/html; charset=utf-8',{'Content-Language':locale.lang,'Vary':'Accept-Language'});
     }
     if (url.pathname === `${base}glove.mobileconfig`) return send(response,200,this.profile,'application/x-apple-aspen-config',{'Content-Disposition':'attachment; filename="Glove-local-screen.mobileconfig"'});
     return send(response,404,{error:'Not found.'});
@@ -151,8 +153,12 @@ export class ViewService {
     const base = `/s/${screenToken}/`;
     if (!url.pathname.startsWith(base)) return send(response,404,{error:'Not found.'});
     const route = url.pathname.slice(base.length);
-    if (request.method === 'GET' && route === '') return send(response,200,screenPage({scriptPath:`${base}screen.js`}), 'text/html; charset=utf-8');
-    if (request.method === 'GET' && route === 'screen.js') return send(response,200,screenScript,'application/javascript; charset=utf-8');
+    if (request.method === 'GET' && (route === '' || route === 'screen.js')) {
+      const locale = phoneLanguage(request.headers['accept-language']);
+      const headers = {'Content-Language':locale.lang, 'Vary':'Accept-Language'};
+      if (route === '') return send(response,200,screenPage({scriptPath:`${base}screen.js`},locale),'text/html; charset=utf-8',headers);
+      return send(response,200,screenScriptFor(locale),'application/javascript; charset=utf-8',headers);
+    }
     // Tokenized GET responses cannot be read across origins. Reject explicit
     // cross-origin requests too, rather than issuing permissive CORS headers.
     if (request.headers.origin && request.headers.origin !== origin) return send(response,403,{error:'Origin does not match this screen page.'});

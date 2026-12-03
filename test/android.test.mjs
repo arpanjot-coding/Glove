@@ -61,7 +61,7 @@ test('QR pairs only its exact announced service and confirms authorized auto-con
   const calls=[],statuses=[];
   let service,creds,scans=0,deviceChecks=0;
   const guid='adb-TEST-QR-GUID';
-  service=fakeAndroid(async args=>{
+  service=fakeAndroid(async (args, options)=>{
     calls.push(args);
     if(args.join(' ')==='mdns check') return 'mdns daemon version [Openscreen discovery 0.0.0]';
     if(args.join(' ')==='mdns services') {
@@ -69,7 +69,10 @@ test('QR pairs only its exact announced service and confirms authorized auto-con
       if(scans===1) return 'studio-unrelated _adb-tls-pairing._tcp 192.168.1.90:37001';
       return `${creds.name} _adb-tls-pairing._tcp. 192.168.1.42:37002`;
     }
-    if(args[0]==='pair') return `Successfully paired to 192.168.1.42:37002 [guid=${guid}]`;
+    if(args[0]==='pair') {
+      assert.equal(options.pairingCode, creds.secret);
+      return `Enter pairing code: Successfully paired to 192.168.1.42:37002 [guid=${guid}]`;
+    }
     if(args[0]==='devices') return `${guid}._adb-tls-connect._tcp\t${++deviceChecks===1?'unauthorized':'device'} model:Pixel_9\nUNRELATED\tdevice model:Another`;
     throw new Error('Unexpected command');
   },{onChange:()=>statuses.push(service?.snapshot().qr.status)});
@@ -79,7 +82,7 @@ test('QR pairs only its exact announced service and confirms authorized auto-con
     assert.ok(result.qr.expiresAt>Date.now());
     creds=credentials(service);
     await until(()=>service.snapshot().qr.status==='connected');
-    assert.deepEqual(calls.filter(args=>args[0]==='pair'),[['pair','192.168.1.42:37002',creds.secret]]);
+    assert.deepEqual(calls.filter(args=>args[0]==='pair'),[['pair','192.168.1.42:37002']]);
     assert.equal(calls.filter(args=>args[0]==='connect').length,0,'ADB auto-connection should not require guessing a port');
     assert.ok(deviceChecks>=2,'unauthorized state is not a connected device');
     assert.ok(statuses.includes('pairing')&&statuses.includes('connecting'));
@@ -204,6 +207,15 @@ test('an old device refresh cannot overwrite a newer result or a changed tools f
   third.resolve('emulator-5556 device model:New');
   await assert.rejects(fromOldFolder, /tools folder changed/);
   assert.deepEqual(service.snapshot().devices, []);
+});
+
+test('manual pairing keeps the six-digit code out of command arguments', async () => {
+  const service = fakeAndroid(async (args, { pairingCode }) => {
+    assert.deepEqual(args, ['pair', '192.168.1.2:5555']);
+    assert.equal(pairingCode, '123456');
+    return 'Enter pairing code: Successfully paired to 192.168.1.2:5555';
+  });
+  assert.match(await service.pair('192.168.1.2:5555', '123456'), /Phone paired/);
 });
 
 test('a failed manual ADB pair never returns the six-digit code', async () => {

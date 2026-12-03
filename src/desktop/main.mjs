@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 import { app, BrowserWindow, Menu, dialog, ipcMain, clipboard, shell, powerMonitor } from 'electron';
 import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { readFile, writeFile, mkdir, rename, rm, stat } from 'node:fs/promises';
 import { AndroidService } from './android.mjs';
+import { mcpConfig } from './mcp-config.mjs';
 import { ShareService } from '../sharing/service.mjs';
 import { ViewService } from '../viewing/service.mjs';
 import { PersonalService } from '../personal/service.mjs';
@@ -182,11 +183,26 @@ async function action(name, data) {
         ? join(process.resourcesPath, 'mcp', 'main.mjs')
         : join(here, '..', 'mcp', 'main.mjs');
       const args = [entry, '--adb', join(toolsFolder, 'adb.exe'), '--device', data.serial];
-      const config = data.format === 'codex'
-        ? '[mcp_servers.glove]\ncommand = "node"\nargs = ' + JSON.stringify(args) + '\n'
-        : JSON.stringify({ mcpServers: { glove: { command: 'node', args } } }, null, 2);
+      if ((data.allowInput !== undefined && typeof data.allowInput !== 'boolean') ||
+          (data.installApk !== undefined && typeof data.installApk !== 'boolean') ||
+          (data.launchPackage !== undefined && typeof data.launchPackage !== 'string')) throw new Error('Invalid MCP testing options.');
+      const launchPackage = data.launchPackage?.trim();
+      if (data.allowInput) args.push('--allow-input');
+      if (data.installApk || launchPackage) {
+        const { hashApk, validPackageName } = await import(pathToFileURL(join(dirname(entry), 'apk.mjs')).href);
+        if (launchPackage && !validPackageName(launchPackage)) throw new Error('Enter an Android application ID, such as com.example.app.');
+        if (data.installApk) {
+          const choice = await dialog.showOpenDialog(window, { title: 'Choose the APK this MCP client may install',
+            filters: [{ name: 'Android application', extensions: ['apk'] }], properties: ['openFile'] });
+          if (choice.canceled || !choice.filePaths[0]) return 'MCP configuration copy cancelled.';
+          const path = choice.filePaths[0];
+          args.push('--install-apk', path, '--apk-sha256', await hashApk(path));
+        }
+        if (launchPackage) args.push('--launch-package', launchPackage);
+      }
+      const config = mcpConfig(data.format, args, app.isPackaged ? process.execPath : undefined);
       clipboard.writeText(config);
-      return 'Read-only MCP configuration copied.';
+      return data.allowInput || data.installApk || launchPackage ? 'MCP testing configuration copied.' : 'Read-only MCP configuration copied.';
     }
     case 'copyText': if (typeof data?.text !== 'string' || data.text.length > 10000) throw new Error('Invalid clipboard text.'); clipboard.writeText(data.text); return;
     default: throw new Error('Unknown action.');

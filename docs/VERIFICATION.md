@@ -1,6 +1,6 @@
 # Glove verification
 
-This is the Windows x64 development preview. The final package opened on the Windows test PC using its normal executable. The app was left open for a physical phone test.
+The [0.2.0 verification report](VERIFICATION-0.2.0.md) covers the multilingual Windows build, physical Android tests, MCP, power use and website. The [0.1.0 review](REVIEW-2026-12-03.md) records the preceding Windows and Galaxy A26 results. The notes below preserve earlier emulator benchmarks and their test conditions.
 
 ## Personal notifications and file sharing
 

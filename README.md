@@ -6,6 +6,10 @@
 
 <h1 align="center">Glove</h1>
 
+<!-- BEGIN GLOVE README LANGUAGES -->
+**English** · [العربية](docs/readme/README.ar.md) · [বাংলা](docs/readme/README.bn.md) · [Deutsch](docs/readme/README.de.md) · [Español](docs/readme/README.es.md) · [Français](docs/readme/README.fr.md) · [हिंदी](docs/readme/README.hi.md) · [Bahasa Indonesia](docs/readme/README.id.md) · [Italiano](docs/readme/README.it.md) · [日本語](docs/readme/README.ja.md) · [한국어](docs/readme/README.ko.md) · [Nederlands](docs/readme/README.nl.md) · [Polski](docs/readme/README.pl.md) · [Português (Brasil)](docs/readme/README.pt-br.md) · [Русский](docs/readme/README.ru.md) · [Svenska](docs/readme/README.sv.md) · [ไทย](docs/readme/README.th.md) · [Türkçe](docs/readme/README.tr.md) · [Українська](docs/readme/README.uk.md) · [Tiếng Việt](docs/readme/README.vi.md) · [简体中文](docs/readme/README.zh.md)
+<!-- END GLOVE README LANGUAGES -->
+
 <p align="center"><strong>Phone file sharing, Android notifications, and mobile QA on Windows.</strong></p>
 
 <p align="center">
@@ -50,7 +54,9 @@ See the [verification notes](docs/VERIFICATION.md) for test conditions and physi
 
 ## Get started on Windows
 
-Run `Glove-Setup-x64.exe` if you have a preview installer, then open Glove from Start. Setup installs for your Windows account. The preview is unsigned.
+Run `Glove-Setup-0.2.0-x64.exe` if you have the 0.2.0 preview installer, then open Glove from Start. Setup installs for your Windows account. For the portable edition, extract all of `Glove-Portable-0.2.0-x64.zip` and run `Glove.exe` from the extracted folder. The preview is unsigned.
+
+Look for the installer under **Assets** on the [GitHub Releases page](https://github.com/arpanjot-coding/Glove/releases). If no installer is listed, use the source instructions below.
 
 To run from a source checkout, use Node.js 24+ on Windows x64.
 
@@ -65,21 +71,23 @@ npm start
 
 **Files.** In **Personal → File sharing**, start a session and scan its QR with your phone's camera. Keep both devices on the same trusted private network. The file link grants access to that session over local HTTP. Stop sharing when you finish.
 
-**Android notifications.** Open **Personal → Notifications**. Choose **Share Android installer** if your build includes the companion APK, then **Continue to pairing → Pair Android**. Scan that QR inside Glove Companion and approve the matching code on Windows. Grant notification access and select apps on Android. [Companion setup](android/README.md)
+**Android notifications.** Install Glove Companion from the APK on your phone, or use **Personal → Notifications → Share Android installer** if your Windows build includes it. In Glove on Windows, choose **Pair Android**. Scan that QR inside Glove Companion and approve the matching code on Windows. Grant notification access and select apps on Android. [Android APK 0.2.0](docs/downloads/Glove-Companion-0.2.0.apk) · [Companion setup](android/README.md)
 
 **Android screen control.** In **Developer → Android screen**, choose the extracted [scrcpy Windows tools](https://github.com/Genymobile/scrcpy/blob/master/doc/windows.md) and follow the Developer options guide. Use the scanner inside **Wireless debugging → Pair device with QR code**.
+
+For USB developer testing, use a data cable, enable USB debugging and approve this PC on the unlocked phone. Check that `adb devices -l` lists it as `device`. Wireless pairing is a separate flow. Browser file sharing and the Android notification companion use a private network.
 
 **iPhone screen preview.** Follow the setup guide to verify the downloaded certificate fingerprint before trusting the certificate. Remove the certificate profile when you no longer use it. File sharing works independently of screen viewing. [iPhone setup](https://arpanjot-coding.github.io/Glove/setup/#iphone)
 
 ## Mobile testing with Codex, Claude Code, or VS Code
 
-Choose an authorized test device in **Developer → MCP testing** and copy the configuration for your local MCP client. Run that client on the Windows PC hosting ADB. The [Glove mobile QA skill](skills/glove-mobile-qa/SKILL.md) gives the agent a workflow for checking the device, taking screenshots, navigating with optional input, and collecting evidence. [MCP guide](docs/MCP.md)
+Choose an authorized Android device in **Developer → MCP testing**. Copy the configuration into your MCP client on the Windows PC that runs ADB. The installed and portable apps include the server runtime. The client can list connected devices and capture a screenshot. To install a test app, choose its APK in Glove. Enter the app's application ID to allow the client to launch it. Enable optional input to test taps, swipes, and Back. Screenshots are shared with the client, so use a test device with suitable screen content. The [Glove mobile QA skill](skills/glove-mobile-qa/SKILL.md) describes how to run a test and record the results. [MCP guide](docs/MCP.md)
 
 ## Compatibility and support
 
 The [compatibility guide](https://arpanjot-coding.github.io/Glove/compatibility/) covers Samsung Galaxy, Google Pixel, OnePlus, Motorola, Xiaomi, and other phone families. Wireless debugging availability depends on the Android version, model, and device policy. See the guide for tested configurations and platform requirements.
 
-Choose **Language** on the [Glove website](https://arpanjot-coding.github.io/Glove/) for the product overview and Windows setup in 12 languages. Edit `docs/locales/` and run `node scripts/build-site-locales.mjs` to regenerate the localized pages and sitemap.
+Choose a language above or on the [Glove website](https://arpanjot-coding.github.io/Glove/) for setup and usage in 21 languages. To contribute a translation, edit its file in `docs/locales/` and run `node scripts/build-site-locales.mjs`. Run it with `--check` to verify that the pages, READMEs, language menus and sitemap match their sources.
 
 Run `npm test` to check pairing, notification replies, local transfers, iPhone signaling, and the MCP protocol. Use `npm run package:win` for a portable Windows build, or install [NSIS 3.13](https://nsis.sourceforge.io/Download) and run `npm run installer:win` to generate `release/Glove-Setup-x64.exe`. Set `GLOVE_MAKENSIS` to the full compiler path if it is outside PATH. Build the [Android companion](android/README.md) first to bundle its APK. [Report an issue](https://github.com/arpanjot-coding/Glove/issues/new)
 

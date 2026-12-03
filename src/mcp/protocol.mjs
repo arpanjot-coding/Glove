@@ -98,7 +98,7 @@ export async function serveMcp({ input, output, tools, version }) {
           protocolVersion: versions.includes(params.protocolVersion) ? params.protocolVersion : versions[0],
           capabilities: { tools: {} },
           serverInfo: { name: 'glove-android', version },
-          instructions: 'Glove operates on Android devices already authorized in local ADB. Screen capture and optional UI input are restricted to the configured device.'
+          instructions: 'Glove uses local ADB and the device selected by its owner. Discover available tools for screenshot, navigation, installation of one approved APK, and launching the configured app.'
         });
         continue;
       }

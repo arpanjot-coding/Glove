@@ -151,6 +151,25 @@ test('personal quick replies are sent once to the current action and report subm
   assert.equal(service.snapshot().reply.status, 'expired');
 });
 
+test('the online deadline follows the most recent sync and clears an unattended inbox', async t => {
+  const { service, post, pair } = await fixture(t);
+  const ticket = await pair();
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.now() });
+  const payload = { access: true, notifications: [notification] };
+  await post('/v1/sync', ticket, payload);
+  t.mock.timers.tick(7_500);
+  await post('/v1/sync', ticket, payload);
+  t.mock.timers.tick(11_999);
+  assert.equal(service.snapshot().device.online, true);
+  service.sendReply(notification.id, 'Test reply before disconnect');
+  t.mock.timers.tick(1);
+  assert.equal(service.snapshot().device.online, false);
+  assert.deepEqual(service.snapshot().notifications, []);
+  assert.equal(service.snapshot().reply.status, 'expired');
+  await post('/v1/sync', ticket, payload);
+  assert.equal(service.snapshot().device.online, true);
+});
+
 test('locking and pausing clear content, discard queued replies, and survive restart when paused', async t => {
   const { service, post, pair, restart, dataDir } = await fixture(t);
   const ticket = await pair();

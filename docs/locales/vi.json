@@ -1,4 +1,12 @@
 {
+  "apkAction": "Tải APK cho Android",
+  "usbBody": "Để kiểm thử qua USB, hãy dùng cáp truyền dữ liệu, bật gỡ lỗi USB và chấp nhận khóa của PC trên điện thoại đã mở khóa. Lệnh adb devices -l phải hiển thị trạng thái device. Khi dùng Wi-Fi, hãy ghép đôi riêng trong mục gỡ lỗi không dây.",
+  "mcpBody": "Bản Windows đã có môi trường chạy MCP. Trong Developer → MCP testing, chọn thiết bị và sao chép cấu hình vào máy khách cục bộ. Bắt đầu với android_list_devices và android_screenshot. Để thử ứng dụng, chọn APK được phép và ID ứng dụng cần mở trong Glove rồi gọi android_install_apk và android_launch_app. Bạn cần cấp riêng quyền nhập để chạm, vuốt và quay lại. Máy khách có thể gửi ảnh chụp màn hình đến nhà cung cấp mô hình.",
+  "contributeTitle": "Đóng góp và kiểm thử",
+  "contributeBody": "Sau khi cài các gói phụ thuộc, chạy npm test và npm run build. Khi báo lỗi, hãy ghi phiên bản hệ điều hành và các bước tái hiện, đồng thời loại bỏ ảnh riêng tư và mã ghép đôi. Glove dùng giấy phép MIT. Các thành phần bên thứ ba giữ giấy phép riêng.",
+  "installerTitle": "Cài đặt Glove trên Windows",
+  "installerBody": "Tìm Glove-Setup-0.2.0-x64.exe trong mục Assets của bản phát hành trên GitHub. Khi có tệp này, hãy tải xuống và chạy trình cài đặt. Bản xem trước này chưa có chữ ký số. Với bản di động, hãy giải nén toàn bộ Glove-Portable-0.2.0-x64.zip rồi chạy Glove.exe trong thư mục vừa giải nén.",
+  "releasesAction": "Xem các bản phát hành cho Windows",
   "language": "Tiếng Việt",
   "languageMenu": "Chọn ngôn ngữ",
   "title": "Glove cho Windows – Truyền tệp và thông báo Android",

@@ -9,6 +9,7 @@ const css = await readFile(join(docs, 'assets/site.css'), 'utf8');
 const cssVersion = createHash('sha256').update(css.replaceAll('\r\n', '\n')).digest('hex').slice(0, 12);
 const base = 'https://arpanjot-coding.github.io/Glove/';
 const repository = 'https://github.com/arpanjot-coding/Glove';
+const companionDownload = 'downloads/Glove-Companion-0.2.0.apk';
 const socialImage = base + 'assets/glove-social.jpg';
 const guides = ['compatibility', 'setup', 'developers', 'demos'];
 const windowsCommands = [
@@ -19,14 +20,23 @@ const check = process.argv.includes('--check');
 const english = { slug: '', lang: 'en', og: 'en_US', language: 'English', languageMenu: 'Language' };
 const languages = [
   { slug: 'ar', lang: 'ar', og: 'ar_AR', rtl: true, skip: 'انتقل إلى المحتوى', nav: ['المزايا', 'الإعداد'] },
+  { slug: 'bn', lang: 'bn', og: 'bn_BD', skip: 'মূল বিষয়বস্তুতে যান', nav: ['সুবিধা', 'সেটআপ'] },
   { slug: 'de', lang: 'de', og: 'de_DE', skip: 'Zum Inhalt springen', nav: ['Funktionen', 'Einrichtung'] },
   { slug: 'es', lang: 'es', og: 'es_ES', skip: 'Saltar al contenido', nav: ['Funciones', 'Configuración'] },
   { slug: 'fr', lang: 'fr', og: 'fr_FR', skip: 'Aller au contenu', nav: ['Fonctionnalités', 'Configuration'] },
   { slug: 'hi', lang: 'hi', og: 'hi_IN', skip: 'सामग्री पर जाएँ', nav: ['सुविधाएँ', 'सेटअप'] },
+  { slug: 'id', lang: 'id', og: 'id_ID', skip: 'Langsung ke konten', nav: ['Fitur', 'Penyiapan'] },
   { slug: 'it', lang: 'it', og: 'it_IT', skip: 'Vai al contenuto', nav: ['Funzionalità', 'Configurazione'] },
   { slug: 'ja', lang: 'ja', og: 'ja_JP', skip: '本文へ移動', nav: ['機能', 'セットアップ'] },
+  { slug: 'ko', lang: 'ko', og: 'ko_KR', skip: '본문으로 건너뛰기', nav: ['기능', '설정'] },
+  { slug: 'nl', lang: 'nl', og: 'nl_NL', skip: 'Naar de inhoud', nav: ['Functies', 'Installatie'] },
+  { slug: 'pl', lang: 'pl', og: 'pl_PL', skip: 'Przejdź do treści', nav: ['Funkcje', 'Instalacja'] },
+  { slug: 'pt-br', lang: 'pt-BR', og: 'pt_BR', skip: 'Ir para o conteúdo', nav: ['Recursos', 'Instalação'] },
   { slug: 'ru', lang: 'ru', og: 'ru_RU', skip: 'Перейти к содержанию', nav: ['Возможности', 'Установка'] },
+  { slug: 'sv', lang: 'sv', og: 'sv_SE', skip: 'Till innehållet', nav: ['Funktioner', 'Installation'] },
   { slug: 'th', lang: 'th', og: 'th_TH', skip: 'ข้ามไปยังเนื้อหา', nav: ['ฟีเจอร์', 'การตั้งค่า'] },
+  { slug: 'tr', lang: 'tr', og: 'tr_TR', skip: 'İçeriğe geç', nav: ['Özellikler', 'Kurulum'] },
+  { slug: 'uk', lang: 'uk', og: 'uk_UA', skip: 'Перейти до вмісту', nav: ['Можливості', 'Налаштування'] },
   { slug: 'vi', lang: 'vi', og: 'vi_VN', skip: 'Chuyển đến nội dung', nav: ['Tính năng', 'Cài đặt'] },
   { slug: 'zh', lang: 'zh-Hans', og: 'zh_CN', skip: '跳至正文', nav: ['功能', '安装'] },
 ];
@@ -34,8 +44,10 @@ const fields = [
   'language', 'languageMenu', 'title', 'description', 'heroTitle', 'heroBody',
   'setupAction', 'demosAction', 'preview', 'featuresTitle', 'filesTitle', 'filesBody',
   'notificationsTitle', 'notificationsBody', 'developerTitle', 'developerBody',
-  'setupTitle', 'setupBody', 'statusTitle', 'statusBody', 'sourceAction', 'docsAction',
+  'installerTitle', 'installerBody', 'releasesAction', 'apkAction', 'setupTitle', 'setupBody',
+  'statusTitle', 'statusBody', 'sourceAction', 'docsAction',
   'englishNotice', 'screenshotTitle', 'screenshotAlt', 'artworkAlt', 'footer',
+  'usbBody', 'mcpBody', 'contributeTitle', 'contributeBody',
 ];
 const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escape = value => value.replace(/[&<>"']/g, char => entities[char]);
@@ -151,7 +163,9 @@ ${picker({ current: locale.lang, label: locale.languageMenu, prefix: '../' })}
           <p class="hero-note">${strings.preview}</p>
         </div>
         <figure class="hero-window" aria-label="${strings.screenshotTitle}">
-          <img class="hero-window-image" src="../assets/glove-app.webp" width="1281" height="881" alt="${strings.screenshotAlt}" fetchpriority="high">
+          <img class="hero-window-image" src="../assets/glove-app.webp"
+               srcset="../assets/glove-app-400.webp 400w, ../assets/glove-app-720.webp 720w, ../assets/glove-app.webp 1281w"
+               sizes="(max-width: 800px) 92vw, (max-width: 1200px) 54vw, 650px" width="1281" height="881" alt="${strings.screenshotAlt}" fetchpriority="high">
         </figure>
       </div>
     </section>
@@ -162,12 +176,23 @@ ${picker({ current: locale.lang, label: locale.languageMenu, prefix: '../' })}
         <article class="feature"><h3>${strings.notificationsTitle}</h3><p>${strings.notificationsBody}</p></article>
         <article class="feature"><h3>${strings.developerTitle}</h3><p>${strings.developerBody}</p></article>
       </div>
+      <div class="localized-prose developer-notes">
+        <h3>Android · USB · MCP</h3>
+        <p>${strings.usbBody}</p>
+        <p>${strings.mcpBody} <a href="../developers/" hreflang="en">${strings.docsAction} (English)</a></p>
+      </div>
     </section>
     <section class="section section-tinted" id="getting-started" aria-labelledby="setup-title">
       <div class="shell localized-setup-grid">
         <div class="localized-prose">
-          <h2 id="setup-title">${strings.setupTitle}</h2>
-          <p class="lead">${strings.setupBody}</p>
+          <h2 id="setup-title">${strings.installerTitle}</h2>
+          <p class="lead">${strings.installerBody}</p>
+          <div class="actions">
+            <a class="button" href="${repository}/releases" hreflang="en">${strings.releasesAction}</a>
+            <a class="button secondary" href="../${companionDownload}" download>${strings.apkAction}</a>
+          </div>
+          <h3>${strings.setupTitle}</h3>
+          <p>${strings.setupBody}</p>
           <ol class="localized-steps">
 ${locale.setupSteps.map(step => `          <li>${escape(step)}</li>`).join('\n')}
           </ol>
@@ -197,6 +222,7 @@ ${locale.setupSteps.map(step => `          <li>${escape(step)}</li>`).join('\n')
         <p>${strings.footer}</p>
       </div>
       <nav class="foot-links">
+        <a href="${repository}/blob/main/docs/readme/README.${locale.slug}.md" hreflang="${locale.lang}">README · ${strings.language}</a>
         <a href="${repository}/blob/main/LICENSE" hreflang="en">MIT</a>
       </nav>
     </div>
@@ -243,6 +269,44 @@ for (const guide of guides) {
 for (const locale of locales) files.push([`${locale.slug}/index.html`, localizedPage(locale)]);
 files.push(['sitemap.xml', sitemap()]);
 
+function readmeLanguages(current, fromRoot = false) {
+  return all.map(locale => {
+    if (locale.lang === current) return `**${locale.language}**`;
+    const path = locale.slug ? `${fromRoot ? 'docs/readme/' : ''}README.${locale.slug}.md` : '../../README.md';
+    return `[${locale.language}](${path})`;
+  }).join(' · ');
+}
+
+function localizedReadme(locale) {
+  return [
+    `<!-- Generated from docs/locales/${locale.slug}.json by scripts/build-site-locales.mjs. -->`,
+    `# ${locale.title}`, '', readmeLanguages(locale.lang), '', locale.heroBody, '',
+    `[${locale.screenshotTitle}](${base}${route(locale)}) · [${locale.demosAction}](${base}demos/) · [${locale.docsAction}](${base}setup/)`, '',
+    `![${locale.screenshotAlt}](../assets/glove-app.webp)`, '',
+    `## ${locale.installerTitle}`, '', locale.installerBody, '',
+    `[${locale.releasesAction}](${repository}/releases)`, '',
+    `## ${locale.filesTitle}`, '', locale.filesBody, '',
+    `**Personal → File sharing → Start file sharing** · [${locale.docsAction}](${base}setup/#files)`, '',
+    `## ${locale.notificationsTitle}`, '', locale.notificationsBody, '',
+    `[${locale.apkAction}](../${companionDownload}) · [Glove Companion](../../android/README.md)`, '',
+    '**Personal → Notifications → Pair Android**', '',
+    `## ${locale.developerTitle}`, '', locale.developerBody, '', locale.usbBody, '',
+    '### MCP', '', locale.mcpBody, '',
+    '[MCP](../MCP.md) · [Codex](../MCP.md#codex) · [Claude Code](../MCP.md#claude-code) · [VS Code](../MCP.md#vs-code-and-other-clients) · [Glove mobile QA](../../skills/glove-mobile-qa/SKILL.md)', '',
+    `## iPhone · ${locale.statusTitle}`, '', locale.statusBody, '',
+    `[${locale.docsAction}](${base}setup/#iphone) · [QA](../VERIFICATION.md)`, '',
+    `## ${locale.setupTitle}`, '', locale.setupBody, '',
+    ...locale.setupSteps.map((step, i) => `${i+1}. ${step}`), '',
+    '```powershell', windowsCommands, '```', '',
+    `## ${locale.contributeTitle}`, '', locale.contributeBody, '',
+    `[GitHub Issues](${repository}/issues) · [MIT](../../LICENSE) · [Third-party notices](../../THIRD-PARTY-NOTICES.txt)`, '',
+  ].join('\n');
+}
+
+const rootReadme = replaceRegion(await readSite('../README.md'), 'GLOVE README LANGUAGES', readmeLanguages(english.lang, true));
+files.push(['../README.md', rootReadme]);
+for (const locale of locales) files.push([`readme/README.${locale.slug}.md`, localizedReadme(locale)]);
+
 const drift = [];
 for (const [relative, contents] of files) {
   const path = join(docs, relative);
@@ -262,5 +326,5 @@ if (drift.length) {
   console.error(`Regenerate these files with node scripts/build-site-locales.mjs: ${drift.join(', ')}`);
   process.exitCode = 1;
 } else {
-  console.log(`${check ? 'Checked' : 'Generated'} ${locales.length} localized Glove pages and their language navigation.`);
+  console.log(`${check ? 'Checked' : 'Generated'} pages, READMEs and language navigation for ${all.length} languages.`);
 }

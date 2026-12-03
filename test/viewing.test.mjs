@@ -60,6 +60,10 @@ test('real listeners provide explicit certificate setup and safe profile downloa
   assert.match(setup.text,/does not authenticate the downloaded profile/);
   assert.ok(setup.text.includes(state.fingerprint));
   assert.ok(setup.text.includes(state.urls[0]));
+  const german = await fetchLocal(state.setupUrls[0], {headers:{'Accept-Language':'de-DE'}});
+  assert.equal(german.headers['content-language'], 'de');
+  assert.equal(german.headers.vary, 'Accept-Language');
+  assert.match(german.text, /<html lang="de" dir="ltr">/);
   const profile = await fetchLocal(new URL('glove.mobileconfig',state.setupUrls[0]));
   assert.equal(profile.status,200);
   assert.match(profile.headers['content-type'],/application\/x-apple-aspen-config/);
@@ -90,6 +94,10 @@ test('screen page exposes supported API honestly and prevents cross-origin frami
   assert.match(script.text,/iceServers:\[\]/);
   assert.match(script.text,/window.isSecureContext/);
   assert.doesNotThrow(()=>new vm.Script(script.text));
+  const japanese = await fetchLocal(new URL('screen.js',state.urls[0]), {headers:{'Accept-Language':'ja-JP'}});
+  assert.equal(japanese.headers['content-language'], 'ja');
+  assert.equal(japanese.headers.vary, 'Accept-Language');
+  assert.match(japanese.text, /[ぁ-ん]/u);
   assert.equal((await fetchLocal(new URL('/s/wrong/',state.urls[0]))).status,404);
   assert.equal((await fetchLocal(state.urls[0],{headers:{Host:'attacker.example:'+state.port}})).status,403);
 });

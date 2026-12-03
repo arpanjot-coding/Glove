@@ -1,4 +1,12 @@
 {
+  "apkAction": "Android APK डाउनलोड करें",
+  "usbBody": "USB से परीक्षण के लिए डेटा केबल लगाएँ, USB डीबगिंग चालू करें और अनलॉक किए हुए फ़ोन पर इस PC की कुंजी स्वीकार करें। adb devices -l में फ़ोन की स्थिति device होनी चाहिए। Wi-Fi पेयरिंग के लिए अलग वायरलेस डीबगिंग मेनू है।",
+  "mcpBody": "Windows संस्करण में MCP रनटाइम शामिल है। Developer → MCP testing में डिवाइस चुनकर कॉन्फ़िगरेशन अपने स्थानीय क्लाइंट में कॉपी करें। पहले android_list_devices और android_screenshot चलाएं। ऐप जाँचने के लिए Glove में स्वीकृत APK और लॉन्च की जाने वाली ऐप की आईडी चुनें, फिर android_install_apk और android_launch_app चलाएं। टैप, स्वाइप और वापस जाने के लिए अलग से इनपुट की अनुमति दें। क्लाइंट स्क्रीनशॉट मॉडल प्रदाता को भेज सकता है।",
+  "contributeTitle": "योगदान और परीक्षण",
+  "contributeBody": "निर्भरताएँ इंस्टॉल करने के बाद npm test और npm run build चलाएँ। समस्या दर्ज करते समय सिस्टम के संस्करण और उसे दोहराने के चरण दें। निजी स्क्रीनशॉट और पेयरिंग कोड हटा दें। Glove पर MIT लाइसेंस लागू है और बाहरी घटकों के अपने लाइसेंस हैं।",
+  "installerTitle": "Windows पर Glove इंस्टॉल करें",
+  "installerBody": "GitHub Releases में Assets के तहत Glove-Setup-0.2.0-x64.exe देखें। फ़ाइल उपलब्ध हो तो उसे डाउनलोड करके चलाएँ। इस प्रीव्यू पर डिजिटल हस्ताक्षर नहीं हैं। पोर्टेबल संस्करण के लिए Glove-Portable-0.2.0-x64.zip की सभी फ़ाइलें निकालें और उसी फ़ोल्डर से Glove.exe चलाएँ।",
+  "releasesAction": "Windows रिलीज़ देखें",
   "language": "हिंदी",
   "languageMenu": "वेबसाइट की भाषा",
   "title": "Windows के लिए Glove | फ़ाइल ट्रांसफ़र और Android नोटिफ़िकेशन",
@@ -15,8 +23,8 @@
   "notificationsBody": "Android 11 या नए वर्शन पर Glove Companion में QR कोड स्कैन करें और चुनें कि किन ऐप्स के नोटिफ़िकेशन साझा करने हैं। अगर किसी नोटिफ़िकेशन में जवाब देने का विकल्प है, तो आप PC से जवाब दे सकते हैं। Developer options बंद रख सकते हैं।",
   "developerTitle": "Android डेवलपर टूल",
   "developerBody": "Developer वर्कस्पेस से Wireless debugging और अलग से इंस्टॉल किए गए आधिकारिक scrcpy की मदद से Android स्क्रीन देखें और नियंत्रित करें। अधिकृत टेस्ट डिवाइस के लिए स्थानीय MCP भी उपलब्ध है।",
-  "setupTitle": "Windows पर Glove सेट अप करें",
-  "setupBody": "Glove का सोर्स कोड GitHub पर उपलब्ध है। प्रीव्यू चलाने के लिए Windows x64 पर Git और Node.js 24 या नए वर्शन की ज़रूरत है।",
+  "setupTitle": "सोर्स कोड से Glove चलाएँ",
+  "setupBody": "GitHub पर उपलब्ध सोर्स कोड से Glove बनाने के लिए Windows x64 पर Git और Node.js 24 या नया वर्शन इंस्टॉल करें।",
   "setupSteps": [
     "GitHub से Glove रिपॉज़िटरी क्लोन करें और उसका फ़ोल्डर PowerShell में खोलें।",
     "ज़रूरी पैकेज के लिए npm ci चलाएँ, फिर Electron इंस्टॉल करने के लिए node node_modules/electron/install.js चलाएँ।",

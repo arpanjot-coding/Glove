@@ -2,15 +2,17 @@
 // Original Glove implementation. Uses only the Node.js standard library.
 import http from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
-import { open, mkdir, realpath, stat, rename, unlink, access } from 'node:fs/promises';
+import { open, mkdir, realpath, stat, statfs, rename, unlink, access } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { phonePage } from './phone-page.mjs';
+import { phoneLanguage } from '../phone/language.mjs';
 
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024 * 1024;
+export const DISK_RESERVE_BYTES = 64 * 1024 * 1024;
+const DISK_CHECK_BYTES = 4 * 1024 * 1024;
 const MAX_ITEMS = 500;
 const MAX_UPLOADS = 3;
 const MAX_CONNECTIONS = 32;
@@ -24,10 +26,10 @@ class HttpError extends Error {
 
 function filename(input) {
   let value = String(input || '').normalize('NFKC').split(/[\\/]/).at(-1);
-  value = value.replace(/[<>:"/\\|?*\u0000-\u001f\u007f]/g, '-').replace(/[. ]+$/g, '').replace(/^[. ]+/g, '');
-  value = value.slice(0, 160).replace(/[\ud800-\udbff]$/, '');
+  value = value.replace(/[<>:"/\\|?*\u0000-\u001f\u007f\p{Bidi_Control}]/gu, '-').replace(/^[. ]+/g, '');
+  value = value.slice(0, 160).replace(/[\ud800-\udbff]$/, '').replace(/[. ]+$/g, '');
   if (!value) value = 'phone-file';
-  if (/^(con|prn|aux|nul|com[0-9]|lpt[0-9])(?:\.|$)/i.test(value)) value = `_${value}`;
+  if (/^(con|conin\$|conout\$|prn|aux|nul|com[0-9]|lpt[0-9]) *(?:\.|$)/i.test(value)) value = `_${value}`;
   return value;
 }
 
@@ -51,6 +53,11 @@ function publicItem(item) {
 function sameFile(item, info) {
   return info.dev === item.dev && info.ino === item.ino && info.size === item.size &&
     info.mtimeMs === item.mtimeMs && info.ctimeMs === item.ctimeMs;
+}
+
+async function freeDiskBytes(directory) {
+  const { bavail, bsize } = await statfs(directory);
+  return bavail * bsize;
 }
 
 function connectionUrls(host, port, token) {
@@ -80,22 +87,29 @@ export class ShareService {
   #connections = new Map();
   #rates = new Map();
   #tasks = new Set();
-  #uploadSlots = 0;
+  #uploads = new Set();
+  #spaceChecks = Promise.resolve();
+  #freeBytes;
   #pendingAdds = 0;
   #startPromise = null;
   #stopPromise = null;
   #changingReceiveDir = false;
 
-  constructor({ receiveDir, onChange, allowUploads = true } = {}) {
+  constructor({ receiveDir, onChange, allowUploads = true, freeBytes = freeDiskBytes } = {}) {
     if (typeof receiveDir !== 'string' || !receiveDir.trim()) throw new TypeError('receiveDir is required.');
     if (onChange !== undefined && typeof onChange !== 'function') throw new TypeError('onChange must be a function.');
     this.#receiveDir = path.resolve(receiveDir);
     this.#onChange = onChange;
     this.#allowUploads = allowUploads;
+    this.#freeBytes = freeBytes;
   }
 
   snapshot() {
-    return { running: this.#running, port: this.#port, urls: [...this.#urls], items: [...this.#items.values()].map(publicItem) };
+    return { running: this.#running, port: this.#port, urls: [...this.#urls], ...this.#listing() };
+  }
+
+  #listing() {
+    return { items: [...this.#items.values()].map(publicItem) };
   }
 
   #emit() {
@@ -214,7 +228,7 @@ export class ShareService {
 
   async addFiles(paths) {
     if (!Array.isArray(paths) || paths.some(file => typeof file !== 'string')) throw new TypeError('Expected an array of file paths.');
-    if (this.#items.size + this.#uploadSlots + this.#pendingAdds + paths.length > MAX_ITEMS) throw new Error(`Share up to ${MAX_ITEMS} files at a time.`);
+    if (this.#items.size + this.#uploads.size + this.#pendingAdds + paths.length > MAX_ITEMS) throw new Error(`Share up to ${MAX_ITEMS} files at a time.`);
     this.#pendingAdds += paths.length;
     const additions = [];
     try {
@@ -291,8 +305,12 @@ export class ShareService {
       try { sameOrigin = new URL(req.headers.origin).origin === new URL(`http://${req.headers.host}`).origin; } catch { /* Invalid origin. */ }
       if (!sameOrigin) throw new HttpError(403, 'Use this sharing page to transfer files.');
     }
-    if (req.headers['sec-fetch-site'] === 'cross-site') throw new HttpError(403, 'Open the sharing link directly.');
     const route = parts.slice(3).join('/');
+    const landingNavigation = (req.method === 'GET' || req.method === 'HEAD') && route === '' &&
+      req.headers['sec-fetch-mode'] === 'navigate' && req.headers['sec-fetch-dest'] === 'document';
+    if (req.headers['sec-fetch-site'] === 'cross-site' && !landingNavigation) {
+      throw new HttpError(403, 'Open the sharing link directly.');
+    }
     if (!(req.method === 'POST' && route === 'api/upload') &&
         (req.headers['transfer-encoding'] || Number(req.headers['content-length'] || 0) > 0)) {
       throw new HttpError(400, 'Only file uploads accept a request body.');
@@ -305,11 +323,14 @@ export class ShareService {
     if ((req.method === 'GET' || req.method === 'HEAD') && route === '') {
       const nonce = randomBytes(18).toString('base64');
       res.setHeader('Content-Security-Policy', `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`);
-      const body = Buffer.from(phonePage(nonce, this.#allowUploads));
+      const locale = phoneLanguage(req.headers['accept-language']);
+      res.setHeader('Content-Language', locale.lang);
+      res.setHeader('Vary', 'Accept-Language');
+      const body = Buffer.from(phonePage(nonce, this.#allowUploads, locale));
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': body.length });
       res.end(req.method === 'HEAD' ? undefined : body);
     } else if (req.method === 'GET' && route === 'api/items') {
-      this.#send(res, 200, this.snapshot());
+      this.#send(res, 200, this.#listing());
     } else if ((req.method === 'GET' || req.method === 'HEAD') && /^files\/[a-f0-9]{32}$/.test(route)) {
       await this.#download(req, res, route.slice(6));
     } else if (req.method === 'POST' && route === 'api/upload') {
@@ -360,27 +381,54 @@ export class ShareService {
     return { name, path: target };
   }
 
+  #reserveSpace(upload, minimum, preferred = minimum) {
+    const check = this.#spaceChecks.then(async () => {
+      // Capture outstanding writes before reading the volume. A concurrent write may
+      // finish during statfs; counting it twice is safer than promising its bytes twice.
+      let reserved = 0;
+      for (const other of this.#uploads) if (other !== upload) reserved += other.remaining;
+      const free = await this.#freeBytes(this.#receiveDir);
+      const available = free - DISK_RESERVE_BYTES - reserved;
+      if (!Number.isFinite(available) || available < minimum) {
+        throw new HttpError(507, 'The computer needs more free disk space. Free some space or choose a different receive folder.');
+      }
+      upload.remaining = Math.min(preferred, available);
+    });
+    this.#spaceChecks = check.catch(() => {});
+    return check;
+  }
+
   async #upload(req, res, url, session) {
     const declared = req.headers['content-length'];
     if (declared !== undefined && (!/^\d+$/.test(declared) || Number(declared) > MAX_UPLOAD_BYTES)) throw new HttpError(413, 'Files must be 2 GiB or smaller.');
     if (req.headers['content-encoding'] && req.headers['content-encoding'] !== 'identity') throw new HttpError(415, 'Send the original file bytes.');
     if (req.headers['content-type'] && req.headers['content-type'].split(';')[0].trim().toLowerCase() !== 'application/octet-stream') throw new HttpError(415, 'Send the original file bytes.');
-    if (this.#uploadSlots >= MAX_UPLOADS) throw new HttpError(429, 'Three files are transferring. Please wait.');
-    if (this.#items.size + this.#uploadSlots + this.#pendingAdds >= MAX_ITEMS) throw new HttpError(409, `Share up to ${MAX_ITEMS} files at a time.`);
-    this.#uploadSlots += 1;
-    const temporary = path.join(this.#receiveDir, `.glove-${randomBytes(18).toString('hex')}.part`);
+    if (this.#uploads.size >= MAX_UPLOADS) throw new HttpError(429, 'Three files are transferring. Please wait.');
+    if (this.#items.size + this.#uploads.size + this.#pendingAdds >= MAX_ITEMS) throw new HttpError(409, `Share up to ${MAX_ITEMS} files at a time.`);
+    const upload = { remaining: 0 };
+    this.#uploads.add(upload);
+    let temporary = path.join(this.#receiveDir, `.glove-${randomBytes(18).toString('hex')}.part`);
     let handle;
     let reserved;
     let committed = false;
     let total = 0;
-    const meter = new Transform({ transform(chunk, _encoding, callback) {
-      total += chunk.length;
-      callback(total > MAX_UPLOAD_BYTES ? new HttpError(413, 'Files must be 2 GiB or smaller.') : null, chunk);
-    } });
+    let lastCheck = 0;
     req.setTimeout(UPLOAD_IDLE_MS, () => req.destroy(new Error('Upload timed out.')));
     try {
+      await this.#reserveSpace(upload, Number(declared || 0));
       handle = await open(temporary, 'wx', 0o600);
-      await pipeline(req, meter, handle.createWriteStream());
+      for await (const chunk of req.iterator({ destroyOnReturn: false })) {
+        if (total + chunk.length > MAX_UPLOAD_BYTES) throw new HttpError(413, 'Files must be 2 GiB or smaller.');
+        if (chunk.length > upload.remaining || total - lastCheck >= DISK_CHECK_BYTES) {
+          const minimum = declared === undefined ? chunk.length : Number(declared) - total;
+          const preferred = declared === undefined ? Math.max(minimum, DISK_CHECK_BYTES) : minimum;
+          await this.#reserveSpace(upload, minimum, preferred);
+          lastCheck = total;
+        }
+        await handle.writeFile(chunk);
+        total += chunk.length;
+        upload.remaining -= chunk.length;
+      }
       // Ensure Windows has released the handle before replacing the reserved name.
       await handle.close().catch(() => {});
       if (declared !== undefined && Number(declared) !== total) throw new HttpError(400, 'The file was not received completely.');
@@ -388,6 +436,7 @@ export class ShareService {
       reserved = await this.#reserveName(filename(url.searchParams.get('name')));
       if (!this.#running || !sameToken(this.#token, session)) throw new HttpError(404, 'Sharing stopped before the file was received.');
       await rename(temporary, reserved.path);
+      temporary = null;
       const info = await stat(reserved.path);
       const item = { id: randomBytes(16).toString('hex'), name: reserved.name, size: total, direction: 'from-phone',
         createdAt: new Date().toISOString(), path: reserved.path, key: process.platform === 'win32' ? reserved.path.toLowerCase() : reserved.path,
@@ -397,13 +446,16 @@ export class ShareService {
       this.#items.set(item.id, item);
       committed = true;
       this.#emit();
-      this.#send(res, 201, { item: publicItem(item), snapshot: this.snapshot() });
+      this.#send(res, 201, { item: publicItem(item), snapshot: this.#listing() });
+    } catch (error) {
+      if (error.code === 'ENOSPC' || error.code === 'EDQUOT') throw new HttpError(507, 'The computer ran out of disk space.');
+      throw error;
     } finally {
       req.setTimeout(0);
       await handle?.close().catch(() => {});
-      await unlink(temporary).catch(() => {});
+      if (handle && temporary) await unlink(temporary).catch(() => {});
       if (reserved && !committed) await unlink(reserved.path).catch(() => {});
-      this.#uploadSlots -= 1;
+      this.#uploads.delete(upload);
     }
   }
 }

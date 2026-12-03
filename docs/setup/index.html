@@ -7,7 +7,7 @@
   <meta name="description" content="Build Glove on Windows, pair Android with a Wireless debugging QR code or pairing code, verify an iPhone certificate, and transfer files over Wi-Fi.">
   <link rel="canonical" href="https://arpanjot-coding.github.io/Glove/setup/">
   <link rel="icon" type="image/svg+xml" href="../assets/glove.svg">
-  <link rel="stylesheet" href="../assets/site.css?v=19245460c2a8">
+  <link rel="stylesheet" href="../assets/site.css?v=114c99101ec5">
   <meta name="theme-color" content="#f2f6ff">
   <meta property="og:site_name" content="Glove">
   <meta property="og:type" content="website">
@@ -35,14 +35,23 @@
         <nav class="language-options" aria-label="Language">
           <a href="../" hreflang="en" lang="en" dir="auto">English</a>
           <a href="../ar/" hreflang="ar" lang="ar" dir="auto">العربية</a>
+          <a href="../bn/" hreflang="bn" lang="bn" dir="auto">বাংলা</a>
           <a href="../de/" hreflang="de" lang="de" dir="auto">Deutsch</a>
           <a href="../es/" hreflang="es" lang="es" dir="auto">Español</a>
           <a href="../fr/" hreflang="fr" lang="fr" dir="auto">Français</a>
           <a href="../hi/" hreflang="hi" lang="hi" dir="auto">हिंदी</a>
+          <a href="../id/" hreflang="id" lang="id" dir="auto">Bahasa Indonesia</a>
           <a href="../it/" hreflang="it" lang="it" dir="auto">Italiano</a>
           <a href="../ja/" hreflang="ja" lang="ja" dir="auto">日本語</a>
+          <a href="../ko/" hreflang="ko" lang="ko" dir="auto">한국어</a>
+          <a href="../nl/" hreflang="nl" lang="nl" dir="auto">Nederlands</a>
+          <a href="../pl/" hreflang="pl" lang="pl" dir="auto">Polski</a>
+          <a href="../pt-br/" hreflang="pt-BR" lang="pt-BR" dir="auto">Português (Brasil)</a>
           <a href="../ru/" hreflang="ru" lang="ru" dir="auto">Русский</a>
+          <a href="../sv/" hreflang="sv" lang="sv" dir="auto">Svenska</a>
           <a href="../th/" hreflang="th" lang="th" dir="auto">ไทย</a>
+          <a href="../tr/" hreflang="tr" lang="tr" dir="auto">Türkçe</a>
+          <a href="../uk/" hreflang="uk" lang="uk" dir="auto">Українська</a>
           <a href="../vi/" hreflang="vi" lang="vi" dir="auto">Tiếng Việt</a>
           <a href="../zh/" hreflang="zh-Hans" lang="zh-Hans" dir="auto">简体中文</a>
         </nav>
@@ -78,25 +87,30 @@
       <div class="doc-content">
 
       <section id="windows" aria-labelledby="windows-title">
-        <h2 id="windows-title">Run the Windows development preview</h2>
+        <h2 id="windows-title">Install Glove on Windows</h2>
+        <p>Open GitHub Releases and look under <strong>Assets</strong> for <code>Glove-Setup-0.2.0-x64.exe</code>. When an installer is available, download it, run it on a Windows x64 PC, then open Glove from Start. For the portable version, extract all of <code>Glove-Portable-0.2.0-x64.zip</code> and run <code>Glove.exe</code> from that folder. The preview is unsigned.</p>
+        <div class="actions"><a class="button" href="https://github.com/arpanjot-coding/Glove/releases">Check Windows releases</a></div>
+        <h3>Build from source</h3>
         <p>Use a Windows x64 PC with Node.js 24 or newer and Git. Open PowerShell in the folder where you want the source checkout.</p>
         <pre><code>git clone https://github.com/arpanjot-coding/Glove.git
 cd Glove
 npm ci
 node node_modules/electron/install.js
-npm run dev</code></pre>
-        <p>The portable package command is <code>npm run package:win</code>. The unsigned development package opened on the Windows test PC. Your PC’s application policy determines whether it can run. <a href="https://github.com/arpanjot-coding/Glove#readme">Check the build and verification notes.</a></p>
+npm run build
+npm start</code></pre>
+        <p>To create the installer yourself, install NSIS and run <code>npm run installer:win</code>. Find <code>Glove-Setup-x64.exe</code> in the <code>release</code> folder. <a href="https://github.com/arpanjot-coding/Glove#readme">Build requirements and verification notes.</a></p>
       </section>
       <section id="notifications" aria-labelledby="notifications-title">
         <h2 id="notifications-title">Android notifications and replies</h2>
         <p>Glove Companion runs on Android 11 or newer. Pairing uses a QR in the companion and Android’s notification access permission. Developer options can stay off.</p>
+        <div class="actions"><a class="button" href="../downloads/Glove-Companion-0.2.0.apk" download>Download Glove Companion 0.2.0 (.apk)</a></div>
         <ol>
-          <li>Build the <a href="https://github.com/arpanjot-coding/Glove/tree/main/android#build-the-companion-on-windows">Android companion</a>, then open <strong>Personal → Notifications → Share Android installer</strong> in Glove.</li>
-          <li>Scan the file sharing QR with the phone camera and install the APK. Select <strong>Continue to pairing → Pair Android</strong> on Windows.</li>
+          <li>Open the downloaded APK on your Android phone to install it. You can also get the bundled APK by opening <strong>Personal → Notifications → Share Android installer</strong> on Windows and scanning the file sharing QR with your phone’s camera.</li>
+          <li>In Glove on Windows, open <strong>Personal → Notifications → Pair Android</strong>. If you used the Windows file sharing QR, select <strong>Continue to pairing</strong> first.</li>
           <li>In Glove Companion, tap <strong>Scan Windows QR</strong>. Confirm the matching six-digit code and approve the phone on Windows.</li>
           <li>Grant notification access in Android Settings and choose which apps to share. Reply appears when a notification supports a text response.</li>
         </ol>
-        <p>Notification forwarding and a quick reply passed on an Android emulator. Scanning a QR with a physical phone still needs a handset check.</p>
+        <p>The same signed APK passed installation and onboarding checks on a Galaxy A26. Notification forwarding and a quick reply passed on an Android emulator. Scanning a pairing QR with a physical camera still needs a handset check. <a href="../VERIFICATION-0.2.0.md">See the verification report and APK checksum.</a></p>
       </section>
       <section id="android" aria-labelledby="android-title">
         <h2 id="android-title">Pair Android for screen control over Wi-Fi</h2>
